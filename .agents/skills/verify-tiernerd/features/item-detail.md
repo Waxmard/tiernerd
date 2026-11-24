@@ -4,7 +4,7 @@ Open a ranked item from a list to read its details, edit it, set a manual score,
 
 ## Sub-features
 
-- Edit sheet (titled `Edit item`), opened by tapping an item row: Name, emoji (`Choose emoji` / `Change emoji` plus `Remove`), `Score (optional)` (score-mode lists only), Description, and the buttons `Cancel`, `Save`, `Re-rank`, `Details`, `Delete Item`.
+- Edit sheet (titled `Edit item`), opened by tapping an item row: Name, emoji (`Choose emoji` / `Change emoji` plus `Remove`), `Score (optional)` (score-mode lists only), Description, and the buttons `Cancel`, `Save`, `Re-rank`, `Details`, `Delete Item`. Name and Description show `Clear <field>`; the score field has none (`Reset score to automatic` empties it). Score and Description show `Hide keyboard` while focused.
 - Details sheet (titled with the item name), opened from the Edit sheet with `Details`: rank medal, score or rank badge, `Rank #<N> of <M>` (score mode) or `of <M> ranked` (rank mode), and the buttons `Re-rank`, `Edit`, `Delete Item`, `Close details`. Tapping the title, the description, or the score card (score mode) opens the Edit sheet with that field focused.
 - Manual score: a typed score pins the item; blank means automatic. Details shows `Manual score · items without one adjust around it.` when pinned and `Scores are based on list order and any manual scores.` otherwise. `Reset score to automatic` clears the field.
 - Score validation: input outside 0 to 10 gives `Score must be between 0.0 and 10.0.`; more than one decimal gives `Use at most one decimal place (for example, 7.5).`; scores outside the neighbouring manual scores give a `Score must be …` message naming the neighbour.
@@ -43,3 +43,4 @@ Assume `source .verify/state.env` has run. "Capture" means `axe describe-ui --ag
 - The alert titled `Delete Item` has a button with the same label as the one on the sheet behind it; drive the alert by agent ref.
 - The `Scored!` / `Ranked!` sheet closes by itself after 1.5 seconds; screenshot right after answering, then read the list rows.
 - `Delete Item` and `Re-rank` are disabled while the list is still loading or an operation is in flight.
+- `axe type '7.5'` into `Score (optional)` can drop the `.` and leave `75`. Type `7`, `.`, and `5` as separate `axe type` calls.

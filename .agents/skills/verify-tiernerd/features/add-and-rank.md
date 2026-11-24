@@ -4,7 +4,7 @@ Adding an item to a list and placing it by comparing it with the items already t
 
 ## Sub-features
 
-- Add sheet (`Add item`): a `Name` field (required, 60 characters at most, unique within the list), an optional description, `Cancel`, and an `Add item` button.
+- Add sheet (`Add item`): a `Name` field (required, 60 characters at most, unique within the list), an optional description, `Cancel`, and an `Add item` button. `Cancel` and `Add item` stay above the keyboard. A field holding text shows a `Clear <field>` button (`Clear Name`, `Clear Description`) that empties it. While the description is focused, a `Done` button labelled `Hide keyboard` sits above `Cancel` and closes the keyboard.
 - First item skips ranking: in an empty list the item is saved straight away; there is no comparison and no result sheet.
 - Comparison (`Which is better?`): from the second item on, the new item is compared with existing items, one choice per screen. Choices read `<new name>. New.` and `<existing name>. Ranked <N> of <M>.`; a line "Landing between #<a> and #<b> of <total>" narrows with each answer; the list's title shows above it.
 - `Undo last answer`: steps back one answer (disabled until one is given).
@@ -35,6 +35,7 @@ Adding an item to a list and placing it by comparing it with the items already t
 - Discard: in that comparison, `axe tap --label "Discard item" --wait-timeout 5 --udid "$UDID"` → no confirmation; the sheet closes, `describe-ui` contains `"Gamma" wasn't added.`, the list still has only `Alpha` and `Beta`, and the items endpoint returns two items.
 - Scores mode: in a list left at the default `Scores out of 10`, add `Alpha`, then `Beta` and tap `Alpha. Ranked 1 of 1.` → the sheet is titled `Scored!` with the label `Scored <X>. Tap to continue.`; rows read `Alpha, rank 1, <X> out of 10` and `Beta, rank 2, <X> out of 10`. The sheet's `Done` closes it early: `axe tap --label "Done" --wait-timeout 5 --udid "$UDID"`.
 - Description on the row: in a `Scores out of 10` list, add `Alpha` with the description `First letter`, then `Beta` with no description, and rank it → `describe-ui --agent` shows `Alpha, rank <N>, <X> out of 10, First letter` and `Beta, rank <N>, <X> out of 10` with no trailing text; the screenshot shows `First letter` in muted italic under `Alpha` and the `Beta` row at its usual height.
+- Clear and keyboard: open `Add item` and, before typing anything, screenshot → `Cancel` and `Add item` are above the keyboard. Tap the description field by coordinates → `describe-ui` contains `Hide keyboard`; `axe tap --label "Hide keyboard" --wait-timeout 5 --udid "$UDID"` → the keyboard closes and `Hide keyboard` is gone. Type `Temp` into `Name`, capture, tap `Clear Name` by ref → the field shows `Enter item name` and `Clear Name` is gone.
 - Validation: open `Add item`, leave `Name` empty, tap the `Add item` button (by ref) → the sheet stays open with "Name is required"; type an existing name such as `Alpha` and submit → "An item with this name already exists in this list.".
 - Cancel with text typed: type `Temp` into `Name`, then `axe tap --label "Cancel" --wait-timeout 5 --udid "$UDID"` → an iOS alert "Discard changes?" ("Your unsaved changes will be discarded.") with `Discard`; tap `Discard` by ref → the sheet closes and no `Temp` row exists. With `Name` empty, `Cancel` closes the sheet without an alert.
 

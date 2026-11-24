@@ -7,7 +7,7 @@ Home ("My lists"): the list of the user's lists, its empty state, creating a lis
 - Home list: a header "My lists" with the avatar button (`Open profile`), and one card per list, newest change first, labelled `<title>, <N> items` (`1 item` for one) and showing "Modified today".
 - Empty state: with no lists, a dashed card "Create a list" / "Start ranking what you love." (label `Create a list. Start ranking what you love.`) opens the create sheet.
 - Create button: the round `Create` button at the bottom opens a menu with `New list` and `Suggest list` (`Suggest list` is covered in `emoji-and-ai.md`); while the menu is open the button is labelled `Close`.
-- Create sheet (`Create New List`): `Title` (required), a `Description: <text or Not set>` row, a `Ranking mode: <Scores out of 10 | Ranked positions>` row (default `Scores out of 10`), `Cancel`, and `Create`.
+- Create sheet (`Create New List`): `Title` (required), a `Description: <text or Not set>` row, a `Ranking mode: <Scores out of 10 | Ranked positions>` row (default `Scores out of 10`), `Cancel`, and `Create`. `Title` and the description field show `Clear <field>` when they hold text; `Cancel` and `Create` stay above the keyboard.
 - After a list is created from `New list`, the sheet becomes an `Add item` sheet for that list (see `add-and-rank.md`); `Cancel` closes it and leaves the empty list on Home. Adding a first item instead opens the list.
 - Open a list: tapping a card opens its detail screen (see `list-detail.md`).
 - Pull to refresh: dragging the list down re-fetches the lists.

@@ -127,6 +127,7 @@ export function AddItemContent({
           <View className={`${PANEL_CLASS} gap-1`} style={hue.cardStyle}>
             <Input
               ref={scoreRef}
+              clearable={false}
               emoji="🎯"
               label="Score (optional)"
               value={form.manualRating}

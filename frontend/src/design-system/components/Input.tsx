@@ -1,5 +1,7 @@
-import { forwardRef, useId } from 'react';
+import { Ionicons } from '@expo/vector-icons';
+import { createContext, forwardRef, useContext, useEffect, useId } from 'react';
 import {
+  Pressable,
   Text,
   TextInput,
   type TextInputInstance,
@@ -16,7 +18,12 @@ interface InputProps extends TextInputProps {
   emoji?: string;
   containerClassName?: string;
   showCount?: boolean;
+  clearable?: boolean;
 }
+
+export const KeyboardDoneContext = createContext<(visible: boolean) => void>(
+  () => {}
+);
 
 export const Input = forwardRef<TextInputInstance, InputProps>(function Input(
   {
@@ -26,13 +33,34 @@ export const Input = forwardRef<TextInputInstance, InputProps>(function Input(
     emoji,
     containerClassName,
     showCount,
+    clearable = true,
     ...textInputProps
   },
   ref
 ) {
   const colors = useThemeColors();
   const labelId = useId();
-  const { value, maxLength } = textInputProps;
+  const setKeyboardDone = useContext(KeyboardDoneContext);
+  const {
+    value,
+    maxLength,
+    onChangeText,
+    onFocus,
+    onBlur,
+    multiline,
+    keyboardType,
+    editable,
+  } = textInputProps;
+  const needsKeyboardDone =
+    multiline === true || keyboardType === 'decimal-pad';
+  const showClear =
+    clearable &&
+    editable !== false &&
+    typeof value === 'string' &&
+    value !== '';
+
+  useEffect(() => () => setKeyboardDone(false), [setKeyboardDone]);
+
   const count =
     showCount &&
     maxLength !== undefined &&
@@ -70,12 +98,38 @@ export const Input = forwardRef<TextInputInstance, InputProps>(function Input(
           ].join(' ')}
           placeholderTextColor={colors['ink-disabled']}
           {...textInputProps}
+          onFocus={(event) => {
+            if (needsKeyboardDone) setKeyboardDone(true);
+            onFocus?.(event);
+          }}
+          onBlur={(event) => {
+            setKeyboardDone(false);
+            onBlur?.(event);
+          }}
           accessibilityLabel={textInputProps.accessibilityLabel ?? label}
           accessibilityLabelledBy={
             label ? labelId : textInputProps.accessibilityLabelledBy
           }
           accessibilityHint={error ?? textInputProps.accessibilityHint}
         />
+        {showClear ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Clear ${textInputProps.accessibilityLabel ?? label ?? 'text'}`}
+            onPress={() => onChangeText?.('')}
+            className={[
+              'w-11 min-h-11 -mr-3 items-center justify-center',
+              multiline ? 'self-start' : '',
+            ].join(' ')}
+          >
+            <Ionicons
+              name="close-circle"
+              size={20}
+              color={colors['ink-muted']}
+              accessible={false}
+            />
+          </Pressable>
+        ) : null}
       </View>
       {error && (
         <Text

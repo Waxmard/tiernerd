@@ -4,7 +4,7 @@ Pick emoji for lists and items by hand, and let the AI suggest a list, a next it
 
 ## Sub-features
 
-- Emoji picker (sheet `Choose emoji`): `Search emoji` field, category buttons, an emoji grid, and `✨ Suggest` (AI, up to three `Suggested emoji <emoji>` buttons). Opened for a list from Home (`Change emoji for <title>`), from the list header (`List emoji: <emoji>`), from `List options`, and for an item from its row (`Change emoji for <name>`), the Edit sheet, or the Details sheet. Item pickers add `Remove emoji` and `Cancel`.
+- Emoji picker (sheet `Choose emoji`): `Search emoji` field, category buttons, an emoji grid, and `✨ Suggest` (AI, up to three `Suggested emoji <emoji>` buttons). Opened for a list from Home (`Change emoji for <title>`), from the list header (`List emoji: <emoji>`), from `List options`, and for an item from its row (`Change emoji for <name>`), the Edit sheet, or the Details sheet. Item pickers add `Remove emoji` and `Cancel`. `Clear Search emoji` empties the search.
 - `Suggest list` on Home: asks the AI for a new list title and opens `Create New List` with the Title prefilled.
 - `Suggest next` in a list: asks the AI for a new item name. In an empty list the `Add item` sheet opens with Name prefilled; in a list with items the comparison sheet `Which is better?` opens straight away.
 - Automatic emoji: a new list gets an AI emoji after creation, and a new item gets one when it is added.

@@ -7,7 +7,7 @@ A single list: header, title and description editing, the options sheet, ranking
 - Header: `Back` (reads "Lists"), `List options` (gear), and `Open profile`; once the page scrolls past the title, the title moves into the header bar.
 - Title block: the list title (a button labelled with the title), the description under it when one is set, and the list emoji when one is set (`List emoji: <emoji>`, covered in `emoji-and-ai.md`).
 - Empty list: a dashed card "Add your first item" / "Add an item, then compare to rank it." (label `Add your first item. Add an item, then compare to rank it.`) opens the add sheet (see `add-and-rank.md`).
-- Options sheet (`List options`): `Title`, `Description`, `List emoji`, a `Ranking mode` choice (`Ranked positions` or `Scores out of 10`), `Delete list`, `Cancel`, and `Save`.
+- Options sheet (`List options`): `Title`, `Description`, `List emoji`, a `Ranking mode` choice (`Ranked positions` or `Scores out of 10`), `Delete list`, `Cancel`, and `Save`. `Title` and `Description` show `Clear Title` / `Clear Description` when they hold text; `Cancel` and `Save` stay above the keyboard.
 - Tapping the title or the description opens the options sheet with that field focused.
 - Ranking mode decides how item rows read: scores mode `<name>, rank <N>, <X> out of 10`, rank mode `<name>, rank <N>`.
 - Delete list: confirms, deletes the list and its items, and returns to Home.
