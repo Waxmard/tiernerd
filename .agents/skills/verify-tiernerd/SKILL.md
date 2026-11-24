@@ -60,7 +60,7 @@ The final report lists the feature files and sub-features driven, the evidence p
 
 ## Cleanup
 
-Run `make verify-down` after the last drive and after every failed attempt. It stops only the processes `up` started, shuts the simulator down if `up` booted it, and deletes the database, token and logs. `.verify/evidence/` survives; confirm it exists after teardown.
+Run `make verify-down` after the last drive and after every failed attempt. It stops only the processes `up` started, shuts the simulator down (also when nothing is up), and deletes the database, token and logs. `.verify/evidence/` survives; confirm it exists after teardown.
 
 ## Feature map
 

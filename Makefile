@@ -31,7 +31,7 @@ help:
 	@echo "  verify-up        - Start backend, Metro and the signed-in app on the simulator"
 	@echo "  verify-doctor    - Check that everything verify-up started is healthy"
 	@echo "  verify-reload    - Relaunch the app, keeping its storage"
-	@echo "  verify-down      - Stop everything verify-up started; keeps .verify/evidence"
+	@echo "  verify-down      - Stop everything verify-up started and shut the simulator down; keeps .verify/evidence"
 
 .PHONY: setup
 setup:

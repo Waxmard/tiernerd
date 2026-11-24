@@ -17,7 +17,7 @@ API_URL="http://127.0.0.1:$BACKEND_PORT"
 METRO_URL="http://127.0.0.1:$METRO_PORT"
 DEV_CLIENT_URL="exp+tiernerd://expo-development-client/?url=http%3A%2F%2F127.0.0.1%3A$METRO_PORT&__expo_disable_onboarding=1&__expo_disable_auto_launch=1&__expo_disable_fab=1"
 
-UDID="" BOOTED_BY_US=0 BACKEND_PID="" METRO_PID=""
+UDID="" BACKEND_PID="" METRO_PID=""
 
 die() {
   echo "$*" >&2
@@ -42,7 +42,6 @@ write_state() {
     printf 'METRO_URL=%q\n' "$METRO_URL"
     printf 'BACKEND_PID=%q\n' "$BACKEND_PID"
     printf 'METRO_PID=%q\n' "$METRO_PID"
-    printf 'BOOTED_BY_US=%q\n' "$BOOTED_BY_US"
   } >"$state/state.env"
 }
 
@@ -96,7 +95,6 @@ cmd_up() {
   done
 
   UDID=${info%% *}
-  [[ "${info#* }" == Shutdown ]] && BOOTED_BY_US=1
   mkdir -p "$state/evidence"
   write_state
   trap on_up_exit EXIT
@@ -115,7 +113,7 @@ cmd_up() {
   rm -f "$state"/db.sqlite*
   local backend_env=(DATABASE_URL="sqlite+aiosqlite:///$state/db.sqlite" APP_ENV=development
     SECRET_KEY="$SECRET" GOOGLE_CLIENT_ID="$WEB_CLIENT_ID")
-  (cd "$root/fastapi" && exec env "${backend_env[@]}" nohup uv run uvicorn app.main:app \
+  (cd "$root/fastapi" && exec env "${backend_env[@]}" nohup taskpolicy -b uv run uvicorn app.main:app \
     --host 127.0.0.1 --port "$BACKEND_PORT" --log-level warning </dev/null >"$state/backend.log" 2>&1) &
   BACKEND_PID=$!
   write_state
@@ -164,7 +162,8 @@ PY
 
   (cd "$root/frontend" && exec env -u CI EXPO_NO_DOTENV=1 EXPO_PUBLIC_API_URL="$API_URL" \
     EXPO_PUBLIC_GOOGLE_CLIENT_ID="$WEB_CLIENT_ID" EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID="$IOS_CLIENT_ID" \
-    nohup node node_modules/expo/bin/cli start --dev-client --localhost --port "$METRO_PORT" \
+    nohup taskpolicy -b node node_modules/expo/bin/cli start --dev-client --localhost --port "$METRO_PORT" \
+    --max-workers 4 \
     </dev/null >"$state/metro.log" 2>&1) &
   METRO_PID=$!
   write_state
@@ -260,9 +259,13 @@ cmd_down() {
       { [[ -n "$BACKEND_PID" ]] && kill -0 "$BACKEND_PID" 2>/dev/null; } || break
     sleep 1
   done
+  local info
+  if [[ -z "$UDID" ]] && info=$(sim_info); then
+    UDID=${info%% *}
+  fi
   if [[ -n "$UDID" ]]; then
     xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
-    [[ "$BOOTED_BY_US" == 1 ]] && xcrun simctl shutdown "$UDID" 2>/dev/null || true
+    xcrun simctl shutdown "$UDID" 2>/dev/null || true
   fi
   rm -f "$state/state.env" "$state/token" "$state"/db.sqlite* "$state"/*.log
   local port holder
