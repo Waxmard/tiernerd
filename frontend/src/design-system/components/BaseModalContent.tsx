@@ -140,10 +140,12 @@ export const BaseModalContent: React.FC<BaseModalContentProps> = ({
   );
 
   return (
-    <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+    <TouchableWithoutFeedback accessible={false} onPress={Keyboard.dismiss}>
       <View className="flex-1" style={{ paddingTop: safeAreaInsets.top }}>
         <View className="flex-1 w-full items-center justify-end">
-          <TouchableWithoutFeedback>{content}</TouchableWithoutFeedback>
+          <TouchableWithoutFeedback accessible={false}>
+            {content}
+          </TouchableWithoutFeedback>
         </View>
       </View>
     </TouchableWithoutFeedback>

@@ -1,0 +1,49 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+export function checkFeatureMap({ readme, features, source }) {
+  const errors = [];
+  const linked = new Set([...readme.matchAll(/\(([^)\s]+\.md)\)/g)].map((match) => match[1]));
+  for (const file of Object.keys(features)) {
+    if (!linked.has(file)) errors.push(`features/README.md does not list ${file}: add it to the index`);
+  }
+  for (const file of linked) {
+    if (!(file in features)) {
+      errors.push(`features/README.md links ${file}, which does not exist: remove the entry or restore the file`);
+    }
+  }
+  for (const [file, text] of Object.entries(features)) {
+    for (const [, label] of text.matchAll(/--label "([^"]+)"/g)) {
+      if (!new RegExp(`["'\`>]\\s*${escapeRegExp(label)}\\s*["'\`<]`).test(source)) {
+        errors.push(
+          `${file}: label "${label}" is not in frontend/src: update the feature file to the current label, or drive that control by agent ref`,
+        );
+      }
+    }
+  }
+  return errors;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+  const featuresDir = join(rootDir, '.agents/skills/verify-tiernerd/features');
+  if (existsSync(featuresDir)) {
+    const features = {};
+    for (const file of readdirSync(featuresDir)) {
+      if (file.endsWith('.md') && file !== 'README.md') features[file] = readFileSync(join(featuresDir, file), 'utf8');
+    }
+    const srcDir = join(rootDir, 'frontend/src');
+    const source = readdirSync(srcDir, { recursive: true })
+      .filter((file) => /\.tsx?$/.test(file))
+      .map((file) => readFileSync(join(srcDir, file), 'utf8'))
+      .join('\n');
+    const readmePath = join(featuresDir, 'README.md');
+    const readme = existsSync(readmePath) ? readFileSync(readmePath, 'utf8') : '';
+    const errors = checkFeatureMap({ readme, features, source });
+    for (const error of errors) console.error(error);
+    if (errors.length) process.exitCode = 1;
+  }
+}

@@ -1,0 +1,47 @@
+# Add and rank
+
+Adding an item to a list and placing it by comparing it with the items already there: the add sheet, the "Which is better?" comparison, undo, discard, and the result sheet.
+
+## Sub-features
+
+- Add sheet (`Add item`): a `Name` field (required, 60 characters at most, unique within the list), an optional description, `Cancel`, and an `Add item` button.
+- First item skips ranking: in an empty list the item is saved straight away; there is no comparison and no result sheet.
+- Comparison (`Which is better?`): from the second item on, the new item is compared with existing items, one choice per screen. Choices read `<new name>. New.` and `<existing name>. Ranked <N> of <M>.`; a line "Landing between #<a> and #<b> of <total>" narrows with each answer; the list's title shows above it.
+- `Undo last answer`: steps back one answer (disabled until one is given).
+- `Discard item`: drops the new item without saving anything and shows the toast `"<name>" wasn't added.`.
+- Result sheet: once the place is decided the item is saved and a sheet shows `Ranked!` (list in `Ranked positions` mode, with "Ranked #<N> of <M>") or `Scored!` (list in `Scores out of 10` mode, with "Scored <X>"); it closes by itself after about 1.5 seconds, or at once with `Done`.
+- New lists default to `Scores out of 10`, so a default list shows `Scored!`; `Ranked!` needs a list in `Ranked positions` mode.
+- Item rows: `<name>, rank <N>, <X> out of 10` in scores mode and `<name>, rank <N>` in rank mode, best first.
+
+## How to get to it (user POV)
+
+- Open a list, tap the round `Add` button at the bottom, then `Add item`.
+- On an empty list, tap the "Add your first item" card.
+- From Home, creating a list through `Create` → `New list` ends in the same `Add item` sheet (the first item, so no comparison).
+
+## Driving it with AXe
+
+- Precondition, through the UI: create a list `Verify R` in `Ranked positions` mode (`lists-home.md`: `Create`, `New list`, type the title, the `Ranking mode: Scores out of 10` row, the `Ranked positions` radio, `Done`, `Create`, then `Cancel`), then open it with the card `Verify R, 0 items` (by ref) → `describe-ui` contains `Add your first item. Add an item, then compare to rank it.`.
+- `axe tap --label "Add" --wait-timeout 5 --udid "$UDID"` → the menu opens and `describe-ui` contains `Add item`, `Suggest next`, and `Close`.
+- `axe tap --label "Add item" --wait-timeout 5 --udid "$UDID"` → the `Add item` sheet opens with the `Name` field focused.
+- Capture refs (`axe describe-ui --agent --view navigation --udid "$UDID"`), then `axe type 'Alpha' --agent --focus --udid "$UDID" --snapshot-id <id> --ref <Name field ref>`, then tap the sheet's `Add item` button by its ref (the sheet shows `Add item` as title and as button) → the sheet closes without a comparison and the row `Alpha, rank 1` is in the list.
+- Repeat for `Beta` (`Add`, `Add item`, type `Beta`, tap the `Add item` button by ref) → the sheet becomes `Which is better?` showing `Landing between #1 and #2 of 2`, the choices `Beta. New.` and `Alpha. Ranked 1 of 1.`, `Undo last answer` disabled, and `Discard item`. Save `NN-compare.png`.
+- `axe tap --agent --view reading --udid "$UDID" --label-regex '^Alpha\. Ranked'`, then screenshot straight away → the result sheet titled `Ranked!` shows `Beta` and the label `Ranked #2 of 2. Tap to continue.`; about 1.5 seconds later it closes on its own.
+- `axe describe-ui --udid "$UDID"` → the list shows `Alpha, rank 1` and `Beta, rank 2`.
+- Read-back: `LIST_ID=$(curl -s -H "Authorization: Bearer $(cat .verify/token)" "$API_URL/api/lists/" | jq -r '.[] | select(.title=="Verify R") | .list_id')`, then `curl -s -H "Authorization: Bearer $(cat .verify/token)" "$API_URL/api/lists/$LIST_ID/items" | tee api.json | jq -r '.[].name'` → `Alpha` then `Beta` (best first).
+- `make verify-reload`, then poll `describe-ui` for `Back` or `My lists` (open `Verify R` again if the app restored to Home) → the rows `Alpha, rank 1` and `Beta, rank 2` are still there.
+- Choosing the new item: in a second `Ranked positions` list holding only `Alpha`, add `Beta` and tap `Beta. New.` (by ref) → `Ranked!` with the label `Ranked #1 of 2. Tap to continue.`, the list reads `Beta, rank 1` then `Alpha, rank 2`, and the items endpoint returns `Beta` then `Alpha`.
+- Undo: with `Alpha` and `Beta` ranked, add `Gamma`; the first comparison is `Gamma. New.` against `Alpha. Ranked 1 of 2.`. Tap `Alpha. Ranked 1 of 2.` (by ref) → the next comparison is against `Beta. Ranked 2 of 2.` and `Undo last answer` is enabled; `axe tap --label "Undo last answer" --wait-timeout 5 --udid "$UDID"` → the comparison against `Alpha. Ranked 1 of 2.` returns and `Undo last answer` is disabled again.
+- Discard: in that comparison, `axe tap --label "Discard item" --wait-timeout 5 --udid "$UDID"` → no confirmation; the sheet closes, `describe-ui` contains `"Gamma" wasn't added.`, the list still has only `Alpha` and `Beta`, and the items endpoint returns two items.
+- Scores mode: in a list left at the default `Scores out of 10`, add `Alpha`, then `Beta` and tap `Alpha. Ranked 1 of 1.` → the sheet is titled `Scored!` with the label `Scored <X>. Tap to continue.`; rows read `Alpha, rank 1, <X> out of 10` and `Beta, rank 2, <X> out of 10`. The sheet's `Done` closes it early: `axe tap --label "Done" --wait-timeout 5 --udid "$UDID"`.
+- Validation: open `Add item`, leave `Name` empty, tap the `Add item` button (by ref) → the sheet stays open with "Name is required"; type an existing name such as `Alpha` and submit → "An item with this name already exists in this list.".
+- Cancel with text typed: type `Temp` into `Name`, then `axe tap --label "Cancel" --wait-timeout 5 --udid "$UDID"` → an iOS alert "Discard changes?" ("Your unsaved changes will be discarded.") with `Discard`; tap `Discard` by ref → the sheet closes and no `Temp` row exists. With `Name` empty, `Cancel` closes the sheet without an alert.
+
+## Gotchas
+
+- The `Ranked!` / `Scored!` sheet lasts about 1.5 seconds (the app closes it on a timer), so tap the answer and screenshot in the same shell line, or poll `describe-ui` in a tight loop; the rows and the API read-back are the lasting proof.
+- A list's mode picks the sheet: only `Ranked positions` lists show `Ranked!`; the default `Scores out of 10` shows `Scored!`.
+- The `Add item` text appears as the sheet title and as its submit button, so tap the submit by agent ref; `--label "Add item"` is only safe for the menu entry, before the sheet opens.
+- The choice buttons (`<name>. New.`, `<name>. Ranked <N> of <M>.`) appear in agent captures as `pinchWithin|other` rows with no `tap` action, so a ref tap is refused (`unsupportedReference`). Tap them with `axe tap --agent --udid "$UDID" --label-regex '^<name>\. '`. Item rows are dynamic labels; use agent refs.
+- Cancelling an existing item's ranking (from `item-detail.md`) asks "Cancel ranking?" once an answer was given; discarding a new item never asks.
+- Names are checked per list: the same name cannot be added twice in one list.
