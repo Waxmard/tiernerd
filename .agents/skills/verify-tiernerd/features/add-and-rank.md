@@ -11,7 +11,7 @@ Adding an item to a list and placing it by comparing it with the items already t
 - `Discard item`: drops the new item without saving anything and shows the toast `"<name>" wasn't added.`.
 - Result sheet: once the place is decided the item is saved and a sheet shows `Ranked!` (list in `Ranked positions` mode, with "Ranked #<N> of <M>") or `Scored!` (list in `Scores out of 10` mode, with "Scored <X>"); it closes by itself after about 1.5 seconds, or at once with `Done`.
 - New lists default to `Scores out of 10`, so a default list shows `Scored!`; `Ranked!` needs a list in `Ranked positions` mode.
-- Item rows: `<name>, rank <N>, <X> out of 10` in scores mode and `<name>, rank <N>` in rank mode, best first.
+- Item rows: `<name>, rank <N>, <X> out of 10` in scores mode and `<name>, rank <N>` in rank mode, best first. An item with a description shows it under the name in muted italic text (two lines at most), and its label ends with `, <description>`.
 
 ## How to get to it (user POV)
 
@@ -34,6 +34,7 @@ Adding an item to a list and placing it by comparing it with the items already t
 - Undo: with `Alpha` and `Beta` ranked, add `Gamma`; the first comparison is `Gamma. New.` against `Alpha. Ranked 1 of 2.`. Tap `Alpha. Ranked 1 of 2.` (by ref) → the next comparison is against `Beta. Ranked 2 of 2.` and `Undo last answer` is enabled; `axe tap --label "Undo last answer" --wait-timeout 5 --udid "$UDID"` → the comparison against `Alpha. Ranked 1 of 2.` returns and `Undo last answer` is disabled again.
 - Discard: in that comparison, `axe tap --label "Discard item" --wait-timeout 5 --udid "$UDID"` → no confirmation; the sheet closes, `describe-ui` contains `"Gamma" wasn't added.`, the list still has only `Alpha` and `Beta`, and the items endpoint returns two items.
 - Scores mode: in a list left at the default `Scores out of 10`, add `Alpha`, then `Beta` and tap `Alpha. Ranked 1 of 1.` → the sheet is titled `Scored!` with the label `Scored <X>. Tap to continue.`; rows read `Alpha, rank 1, <X> out of 10` and `Beta, rank 2, <X> out of 10`. The sheet's `Done` closes it early: `axe tap --label "Done" --wait-timeout 5 --udid "$UDID"`.
+- Description on the row: in a `Scores out of 10` list, add `Alpha` with the description `First letter`, then `Beta` with no description, and rank it → `describe-ui --agent` shows `Alpha, rank <N>, <X> out of 10, First letter` and `Beta, rank <N>, <X> out of 10` with no trailing text; the screenshot shows `First letter` in muted italic under `Alpha` and the `Beta` row at its usual height.
 - Validation: open `Add item`, leave `Name` empty, tap the `Add item` button (by ref) → the sheet stays open with "Name is required"; type an existing name such as `Alpha` and submit → "An item with this name already exists in this list.".
 - Cancel with text typed: type `Temp` into `Name`, then `axe tap --label "Cancel" --wait-timeout 5 --udid "$UDID"` → an iOS alert "Discard changes?" ("Your unsaved changes will be discarded.") with `Discard`; tap `Discard` by ref → the sheet closes and no `Temp` row exists. With `Name` empty, `Cancel` closes the sheet without an alert.
 
@@ -44,4 +45,5 @@ Adding an item to a list and placing it by comparing it with the items already t
 - The `Add item` text appears as the sheet title and as its submit button, so tap the submit by agent ref; `--label "Add item"` is only safe for the menu entry, before the sheet opens.
 - The choice buttons (`<name>. New.`, `<name>. Ranked <N> of <M>.`) appear in agent captures as `pinchWithin|other` rows with no `tap` action, so a ref tap is refused (`unsupportedReference`). Tap them with `axe tap --agent --udid "$UDID" --label-regex '^<name>\. '`. Item rows are dynamic labels; use agent refs.
 - Cancelling an existing item's ranking (from `item-detail.md`) asks "Cancel ranking?" once an answer was given; discarding a new item never asks.
+- The `Add item` sheet's description field (`Description Add a description`) does not take focus from a ref tap or `axe type --focus`; tap it by coordinates (about the middle of the field, under `Name`), then `axe type '<text>' --udid "$UDID"` without a ref. When the sheet's `Add item` button shows as `pinchWithin|other` after typing, tap it by coordinates too, once: a second tap lands on the comparison's `Discard item`.
 - Names are checked per list: the same name cannot be added twice in one list.

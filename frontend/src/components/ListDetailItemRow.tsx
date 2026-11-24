@@ -132,6 +132,7 @@ export const ListDetailItemRow: React.FC<ListDetailItemRowProps> = ({
     item.name,
     rank !== null ? `rank ${rank}` : null,
     rankingMode === 'score' ? `${formatScore(item.rating)} out of 10` : null,
+    item.description || null,
   ]
     .filter(Boolean)
     .join(', ');
@@ -186,6 +187,14 @@ export const ListDetailItemRow: React.FC<ListDetailItemRowProps> = ({
           >
             {item.name}
           </Text>
+          {item.description ? (
+            <Text
+              numberOfLines={2}
+              className="mt-0.5 text-prose-medium text-card-ink-muted dark:text-card-ink-muted-dark"
+            >
+              {item.description}
+            </Text>
+          ) : null}
         </Animated.View>
         <View className="ml-3 flex-row items-center gap-1 shrink-0">
           {medal ? <Emoji symbol={medal} size={22} /> : null}
