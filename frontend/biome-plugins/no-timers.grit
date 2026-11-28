@@ -2,7 +2,7 @@
   $fn <: or { `setTimeout`, `requestAnimationFrame`, `requestIdleCallback` },
   register_diagnostic(
     span = $fn,
-    message = "Do not call browser timers directly; use the shared timer helper.",
+    message = "Do not call browser timers directly; move the timer into a use*.ts hook.",
     severity = "error"
   )
 }
