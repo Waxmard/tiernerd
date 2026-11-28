@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -16,7 +16,7 @@ import { NotificationToast } from '../../providers/NotificationProvider';
 import { useListHue } from '../../providers/ThemeProvider';
 import { Button } from './Button';
 import { Emoji } from './Emoji';
-import { KeyboardDoneContext } from './Input';
+import { InputFocusContext } from './Input';
 
 const CARD_SHADOW = {
   shadowColor: 'black',
@@ -79,15 +79,21 @@ export const BaseModalContent: React.FC<BaseModalContentProps> = ({
   const hue = useListHue();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const scrollOffset = useRef(0);
-  const [keyboardDone, setKeyboardDone] = useState(false);
 
   useEffect(() => {
-    const reveal = () =>
-      revealFocusedInput(scrollRef.current, scrollOffset.current);
-    if (keyboardDone) reveal();
-    const subscription = Keyboard.addListener('keyboardDidShow', reveal);
+    const subscription = Keyboard.addListener('keyboardDidShow', () =>
+      revealFocusedInput(scrollRef.current, scrollOffset.current)
+    );
     return () => subscription.remove();
-  }, [keyboardDone]);
+  }, []);
+
+  const revealOnFocus = useCallback(
+    () =>
+      requestAnimationFrame(() =>
+        revealFocusedInput(scrollRef.current, scrollOffset.current)
+      ),
+    []
+  );
 
   const content = (
     <View
@@ -135,6 +141,7 @@ export const BaseModalContent: React.FC<BaseModalContentProps> = ({
           className="flex-1 min-h-0 -m-1"
           contentContainerClassName="grow p-1"
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
           scrollEventThrottle={16}
           onScroll={(event) => {
             scrollOffset.current = event.nativeEvent.contentOffset.y;
@@ -145,16 +152,6 @@ export const BaseModalContent: React.FC<BaseModalContentProps> = ({
       ) : (
         <View className="flex-1 min-h-0">{children}</View>
       )}
-      {keyboardDone ? (
-        <Button
-          title="Done"
-          accessibilityLabel="Hide keyboard"
-          variant="text"
-          size="small"
-          onPress={Keyboard.dismiss}
-          className="self-end shrink-0"
-        />
-      ) : null}
       <NotificationToast variant="inline" />
       <View
         className="shrink-0 mt-4"
@@ -187,7 +184,7 @@ export const BaseModalContent: React.FC<BaseModalContentProps> = ({
   );
 
   return (
-    <KeyboardDoneContext.Provider value={setKeyboardDone}>
+    <InputFocusContext.Provider value={revealOnFocus}>
       <TouchableWithoutFeedback accessible={false} onPress={Keyboard.dismiss}>
         <View className="flex-1" style={{ paddingTop: safeAreaInsets.top }}>
           <KeyboardAvoidingView
@@ -201,6 +198,6 @@ export const BaseModalContent: React.FC<BaseModalContentProps> = ({
           </KeyboardAvoidingView>
         </View>
       </TouchableWithoutFeedback>
-    </KeyboardDoneContext.Provider>
+    </InputFocusContext.Provider>
   );
 };

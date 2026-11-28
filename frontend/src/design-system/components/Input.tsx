@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { createContext, forwardRef, useContext, useEffect, useId } from 'react';
+import { createContext, forwardRef, useContext, useId } from 'react';
 import {
   Pressable,
   Text,
@@ -21,9 +21,7 @@ interface InputProps extends TextInputProps {
   clearable?: boolean;
 }
 
-export const KeyboardDoneContext = createContext<(visible: boolean) => void>(
-  () => {}
-);
+export const InputFocusContext = createContext<() => void>(() => {});
 
 export const Input = forwardRef<TextInputInstance, InputProps>(function Input(
   {
@@ -40,26 +38,14 @@ export const Input = forwardRef<TextInputInstance, InputProps>(function Input(
 ) {
   const colors = useThemeColors();
   const labelId = useId();
-  const setKeyboardDone = useContext(KeyboardDoneContext);
-  const {
-    value,
-    maxLength,
-    onChangeText,
-    onFocus,
-    onBlur,
-    multiline,
-    keyboardType,
-    editable,
-  } = textInputProps;
-  const needsKeyboardDone =
-    multiline === true || keyboardType === 'decimal-pad';
+  const onInputFocus = useContext(InputFocusContext);
+  const { value, maxLength, onChangeText, onFocus, multiline, editable } =
+    textInputProps;
   const showClear =
     clearable &&
     editable !== false &&
     typeof value === 'string' &&
     value !== '';
-
-  useEffect(() => () => setKeyboardDone(false), [setKeyboardDone]);
 
   const count =
     showCount &&
@@ -99,12 +85,8 @@ export const Input = forwardRef<TextInputInstance, InputProps>(function Input(
           placeholderTextColor={colors['ink-disabled']}
           {...textInputProps}
           onFocus={(event) => {
-            if (needsKeyboardDone) setKeyboardDone(true);
+            onInputFocus();
             onFocus?.(event);
-          }}
-          onBlur={(event) => {
-            setKeyboardDone(false);
-            onBlur?.(event);
           }}
           accessibilityLabel={textInputProps.accessibilityLabel ?? label}
           accessibilityLabelledBy={
