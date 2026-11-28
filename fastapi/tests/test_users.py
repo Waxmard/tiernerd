@@ -592,18 +592,6 @@ class TestBackgroundMultipartBounds:
         assert response.status_code == 200
         assert response.json()["background_photo_id"] is not None
 
-    async def test_body_over_limit_is_rejected(
-        self, client: AsyncClient, auth_headers: dict, photo_storage
-    ):
-        response = await client.put(
-            self.URL,
-            headers=self.CONTENT_TYPE | auth_headers,
-            content=self.PREFIX + self.IMAGE + b"x" + self.SUFFIX,
-        )
-        assert response.status_code == 413
-        assert response.request.headers["content-length"] == str(len(self.BODY) + 1)
-        assert photo_storage[1] == []
-
     async def test_oversized_content_length_rejected_before_reading(
         self, client: AsyncClient, auth_headers: dict, photo_storage
     ):

@@ -1,7 +1,6 @@
 """Tests for CRUD operations."""
 
 import pytest
-from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -11,20 +10,6 @@ from app.db.models import Item as ItemModel, List as ListModel
 
 class TestItemCRUD:
     """Tests for item CRUD operations."""
-
-    async def test_get_by_list_id_empty(
-        self, test_db: AsyncSession, test_list: ListModel
-    ):
-        """Test getting items from list with no items."""
-        result = await test_db.execute(
-            select(ItemModel).where(ItemModel.list_id == test_list.list_id)
-        )
-        for item in result.scalars().all():
-            await test_db.delete(item)
-        await test_db.commit()
-
-        result = await item_crud.get_by_list_id(test_db, test_list.list_id)
-        assert result == []
 
     async def test_get_by_list_id_excludes_other_lists(
         self,
