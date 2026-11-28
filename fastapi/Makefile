@@ -1,5 +1,3 @@
-# Makefile for TierNerd FastAPI Backend
-
 IMAGE_NAME := tiernerd-backend
 TAG := latest
 
@@ -56,7 +54,6 @@ test:
 
 ci: lint typecheck boundaries test
 
-# Build for current platform only (faster for local development)
 .PHONY: build-local
 build-local:
 	@if docker buildx version > /dev/null 2>&1; then \
@@ -67,7 +64,6 @@ build-local:
 		docker build -t $(IMAGE_NAME):local .; \
 	fi
 
-# Build for multiple platforms (for sharing with teammates)
 .PHONY: build-multi
 build-multi:
 	@if docker buildx version > /dev/null 2>&1; then \
@@ -100,7 +96,6 @@ clean:
 	docker image rm $(IMAGE_NAME):latest $(IMAGE_NAME):local 2>/dev/null || true
 	docker system prune -f
 
-# Push to registry (requires REGISTRY variable)
 .PHONY: push
 push:
 	@if [ -z "$(REGISTRY)" ]; then \

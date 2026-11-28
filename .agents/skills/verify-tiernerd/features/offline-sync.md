@@ -30,8 +30,6 @@ Assume `source .verify/state.env` has run. "Capture" means `axe describe-ui --ag
 
 ## Gotchas
 
-- To confirm on the live run: the simulator has no network toggle, so device-offline (NetInfo) is unreachable. Prerequisite: airplane mode on a physical device. The offline-disabled actions (`Suggest list`, `Suggest next` disabled; `Add emoji to <N> item(s)` hidden) and suppressed failure toasts cannot be driven on the simulator; report them as unreachable with that prerequisite.
-- To confirm on the live run: `kill -STOP` leaves the connection open without an answer, so each request ends only at the app's 10-second timeout, then counts as unreachable. Source says that path queues the op and keeps it; it does not show an error toast for the queued change itself.
 - Rejected-op toasts (409, 422, 404) need the server to refuse a queued op; the baseline has no UI path to that, so report them as unreachable.
 - A stopped process does not act on `SIGTERM` until continued: always `kill -CONT "$BACKEND_PID"` before `make verify-down`, and do not run `make verify-doctor` while stopped.
 - Toasts disappear after 6 seconds; poll for the text right after the action.

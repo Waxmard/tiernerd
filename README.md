@@ -60,7 +60,7 @@ Item names must be unique within a list, ignoring case and surrounding spaces.
 
 The app works offline. Changes save on the device first and sync in order when the connection returns. If the server rejects a change, the change stays on the device, a notification names the problem field, and it syncs once the server accepts it. Adding a duplicate name uses the existing item. Edits to items deleted on another device are discarded with a notification. Photo uploads and photo search need a connection.
 
-Existing databases upgrade themselves when the backend starts. The [backend README](fastapi/README.md) covers the manual upgrade scripts.
+The backend does not migrate existing databases on startup; see [Schema changes](fastapi/README.md#schema-changes).
 
 ## Contributing
 

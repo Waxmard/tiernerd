@@ -34,8 +34,5 @@ Sign-in gate, session restore, the Profile screen (appearance, workspace backgro
 
 ## Gotchas
 
-- Completing Google sign-in is manual (to confirm on the live run): it needs a real Google account in the iOS system auth sheet. Automation covers the gate rendering after `Sign out` and the seeded session.
-- `Sign out` ends the seeded session (to confirm on the live run); restore it with `make verify-down && make verify-up`, which also resets the library to empty.
-- `My photo` opens the system photo picker; drive it only if AXe can operate the picker, otherwise mark it manual (to confirm on the live run).
 - Choosing any built-in background while `My photo` is active raises an alert "Stop using your photo?" with a destructive "Stop using" button; it is system UI, so tap it by ref.
 - Appearance and background choices are device-local (no API call), so the proof is the ✓ plus the `make verify-reload` round-trip, not an API read-back.

@@ -13,8 +13,8 @@ LIMIT="${LINE_LIMIT:-800}"
 # Folders this check never governs, even when the file matches the source set.
 # Substring match, so 'src/data/' skips everything beneath it.
 EXCLUDE_DIRS=(
-  'node_modules/'   # vendored
-  '/fixtures/'      # test data
+  'node_modules/'
+  '/fixtures/'
 )
 
 # Is PATH one of the source files this check governs? Extend when a new

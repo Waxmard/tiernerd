@@ -1,6 +1,3 @@
-# Root Makefile — monorepo orchestrator.
-# Backend targets delegate to fastapi/Makefile. Frontend targets call npm scripts.
-
 .DEFAULT_GOAL := help
 IOS_DEVICE ?= Gengar Phone
 
@@ -14,7 +11,7 @@ help:
 	@echo "  fix              - Lint + autofix backend + frontend"
 	@echo "  typecheck        - Typecheck backend + frontend"
 	@echo "  test             - Run backend tests with coverage + frontend unit tests"
-	@echo "  ci               - lint + typecheck + test + line-limit + feature-map"
+	@echo "  ci               - lint + typecheck + test + line-limit + feature-map + no-comments + doc-budgets"
 	@echo ""
 	@echo "Backend (delegates to fastapi/Makefile):"
 	@echo "  backend-<target> - any fastapi/Makefile target (e.g. backend-lint, backend-logs)"

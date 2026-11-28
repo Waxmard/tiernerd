@@ -34,7 +34,7 @@ make lint          # backend + frontend lint
 make fix           # autofix both
 make typecheck     # mypy + tsc
 make test          # backend pytest w/ coverage + frontend unit + scripts tests
-make ci            # lint + typecheck + boundaries + test + line-limit + feature-map
+make ci            # lint + typecheck + boundaries + test + line-limit + feature-map + no-comments + doc-budgets
 make backend-<X>   # delegates to fastapi/Makefile target X (e.g. backend-logs, backend-health, backend-lint)
 ```
 
@@ -133,7 +133,7 @@ Config lives in `fastapi/cloud/env.dev.yaml` (non-secret) and Secret Manager (`S
 
 `DATABASE_URL` must be `postgresql+asyncpg://…?ssl=require`. A Neon string's `?sslmode=require&channel_binding=require` crashes asyncpg (`unexpected keyword argument`), because SQLAlchemy forwards DSN query parameters to the driver as keyword arguments.
 
-Local containers are now optional. The fallback loop is unchanged — `cd fastapi && make dev DETACHED=1` — except its Postgres publishes on host port 55432, not 5432:
+Local containers are optional. The fallback loop is `cd fastapi && make dev DETACHED=1`; its Postgres publishes on host port 55432, not 5432:
 
 ```bash
 psql -h localhost -p 55432 -U tiernerd tiernerd
@@ -141,7 +141,7 @@ psql -h localhost -p 55432 -U tiernerd tiernerd
 
 ### Git Hooks
 
-[Lefthook](https://lefthook.dev/) runs the pre-commit hooks in `lefthook.yml` in parallel on staged files: biome, ruff, tach and the line-limit check. Autofixed files are re-staged. Hooks install via the root `prepare` script when you run `npm install`.
+[Lefthook](https://lefthook.dev/) runs the pre-commit hooks in `lefthook.yml` in parallel on staged files. Autofixed files are re-staged. Hooks install via the root `prepare` script when you run `npm install`.
 
 ## Architecture
 
@@ -192,7 +192,3 @@ Module boundaries enforced by [tach](https://docs.gauge.sh/) (`fastapi/tach.toml
 - Run `make test` and `make typecheck` (or `make ci`) after changing frontend behavior.
 - After changing UI or user-visible behavior, follow `.agents/skills/verify-tiernerd/SKILL.md`: drive the matching `features/*.md` file on the simulator, report the evidence paths and what was not driven, and update that feature file in the same change.
 - Do **not** run `git commit`, `git add`, or `git push` — the user handles staging, committing, and pushing.
-
-## Documentation
-
-`README.md`, `fastapi/README.md`, `frontend/README.md`, and `AGENTS.md` are all hand-maintained. Edit them directly; there is no template, partial, or render step.
