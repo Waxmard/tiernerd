@@ -157,6 +157,7 @@ function EmojiPickerContent({
         numColumns={COLUMNS}
         keyExtractor={(entry) => entry.emoji}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         renderItem={({ item: entry }) => {
           const selected = entry.emoji === value;
           return (

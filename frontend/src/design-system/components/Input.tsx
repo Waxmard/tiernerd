@@ -99,6 +99,7 @@ export const Input = forwardRef<TextInputInstance, InputProps>(function Input(
             accessibilityRole="button"
             accessibilityLabel={`Clear ${textInputProps.accessibilityLabel ?? label ?? 'text'}`}
             onPress={() => onChangeText?.('')}
+            style={({ pressed }) => (pressed ? { opacity: 0.7 } : undefined)}
             className={[
               'w-11 min-h-11 -mr-3 items-center justify-center',
               multiline ? 'self-start' : '',
