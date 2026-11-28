@@ -153,11 +153,11 @@ function EmojiPickerContent({
       )}
       <FlatList
         className="flex-1 min-h-0"
-        automaticallyAdjustKeyboardInsets
         data={emojis}
         numColumns={COLUMNS}
         keyExtractor={(entry) => entry.emoji}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         renderItem={({ item: entry }) => {
           const selected = entry.emoji === value;
           return (

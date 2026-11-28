@@ -8,6 +8,52 @@
   "files": {
     "includes": ["src/**/*.{ts,tsx,js,jsx,json}"]
   },
+  "plugins": [
+    {
+      "path": "./biome-plugins/no-raw-hex.grit",
+      "includes": [
+        "src/**",
+        "!src/design-system/tokens/**",
+        "!src/components/ImmersiveBoard.tsx",
+        "!src/components/SceneBackdrop.tsx"
+      ]
+    },
+    {
+      "path": "./biome-plugins/no-arbitrary-tailwind.grit",
+      "includes": [
+        "src/**",
+        "!src/design-system/tokens/**",
+        "!src/components/AddItemContent.tsx",
+        "!src/components/CreateListModal.tsx",
+        "!src/components/EmojiPicker.tsx",
+        "!src/components/ImmersiveBoard.tsx",
+        "!src/components/ItemDetailContent.tsx",
+        "!src/components/ListDetailHeader.tsx",
+        "!src/components/ListDetailItemRow.tsx",
+        "!src/components/ListRankingOptions.tsx",
+        "!src/components/RankingContent.tsx",
+        "!src/components/WorkspacePhotoBackdrop.tsx",
+        "!src/design-system/components/BaseModalContent.tsx",
+        "!src/design-system/components/Button.tsx",
+        "!src/design-system/components/Input.tsx",
+        "!src/screens/HomeScreen.tsx",
+        "!src/screens/ListDetailScreen.tsx",
+        "!src/screens/LoginScreen.tsx",
+        "!src/screens/ProfileScreen.tsx"
+      ]
+    },
+    {
+      "path": "./biome-plugins/no-timers.grit",
+      "includes": [
+        "src/**",
+        "!src/**/use*.ts",
+        "!src/components/RankingContent.tsx",
+        "!src/design-system/components/BaseModalContent.tsx",
+        "!src/providers/NotificationProvider.tsx",
+        "!src/services/api.ts"
+      ]
+    }
+  ],
   "formatter": {
     "enabled": true,
     "indentStyle": "space",
@@ -38,8 +84,39 @@
       },
       "style": {
         "useImportType": "error",
-        "noNonNullAssertion": "error"
+        "noNonNullAssertion": "error",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "react": {
+                "importNames": ["useEffect"],
+                "message": "Do not call useEffect in components; move lifecycle effects into a use* hook file."
+              }
+            }
+          }
+        }
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "src/**/use*.ts",
+        "src/components/AddItemContent.tsx",
+        "src/components/CreateListModal.tsx",
+        "src/components/ImmersiveBoard.tsx",
+        "src/components/RankingContent.tsx",
+        "src/design-system/components/BaseModalContent.tsx",
+        "src/navigation/AppNavigator.tsx",
+        "src/providers/AuthContext.tsx",
+        "src/providers/NotificationProvider.tsx",
+        "src/providers/SyncProvider.tsx",
+        "src/providers/ThemeProvider.tsx",
+        "src/screens/HomeScreen.tsx",
+        "src/screens/ListDetailScreen.tsx"
+      ],
+      "linter": { "rules": { "style": { "noRestrictedImports": "off" } } }
+    }
+  ]
 }

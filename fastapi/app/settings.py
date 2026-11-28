@@ -11,12 +11,10 @@ class Settings(BaseSettings):
     DEBUG: bool = True
     SECRET_KEY: str
     ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 10080  # 7 days
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 10080
 
-    # Database - allow string for test mode (SQLite)
     DATABASE_URL: PostgresDsn | str
 
-    # Google sign-in: the public OAuth Web client ID the ID token must be minted for.
     GOOGLE_CLIENT_ID: str = ""
 
     COVER_UPLOAD_BUCKET: str = ""
@@ -34,4 +32,4 @@ class Settings(BaseSettings):
 @functools.lru_cache(maxsize=1)
 def get_settings() -> Settings:
     """Read application settings once and share the instance."""
-    return Settings()  # type: ignore[call-arg]
+    return Settings()

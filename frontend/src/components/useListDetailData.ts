@@ -34,7 +34,6 @@ import {
   sortListsByRecency,
 } from '../services/listsCache';
 import {
-  INVALID_RANKING_MODE,
   type ListMetadata,
   type ListOptionsInput,
   listsService,
@@ -611,9 +610,7 @@ export function useListDetailData({
         );
       } catch (error: unknown) {
         throw new Error(
-          error instanceof Error &&
-            (error.message === INVALID_RANKING_MODE ||
-              error.message === ITEMS_ERROR)
+          error instanceof Error && error.message === ITEMS_ERROR
             ? error.message
             : getApiErrorMessage(error, 'Unable to save list options.')
         );

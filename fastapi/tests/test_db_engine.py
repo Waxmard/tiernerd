@@ -32,7 +32,7 @@ def test_production_connect_args_are_asyncpg_kwargs():
         "DATABASE_URL": "postgresql+asyncpg://user:pw@localhost:5432/db",
     }
 
-    result = subprocess.run(  # noqa: S603  # fixed argv, no untrusted input
+    result = subprocess.run(
         [sys.executable, "-c", PROBE],
         cwd=FASTAPI_DIR,
         env=env,

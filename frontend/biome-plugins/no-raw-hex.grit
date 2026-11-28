@@ -1,0 +1,8 @@
+`$lit` where {
+  $lit <: r"^['\"]#[0-9a-fA-F]{3,8}['\"]$",
+  register_diagnostic(
+    span = $lit,
+    message = "Use a color token from src/design-system/tokens instead of a raw hex literal.",
+    severity = "error"
+  )
+}

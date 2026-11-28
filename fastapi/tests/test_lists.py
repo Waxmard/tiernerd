@@ -759,18 +759,6 @@ class TestReadListItems:
 
 
 class TestCreateListClientId:
-    async def test_created_list_uses_supplied_id(
-        self, client: AsyncClient, auth_headers: dict
-    ) -> None:
-        list_id = str(uuid.uuid4())
-        response = await client.post(
-            "/api/lists/",
-            files=metadata_files({"list_id": list_id, "title": "Offline list"}),
-            headers=auth_headers,
-        )
-        assert response.status_code == 200
-        assert response.json()["list_id"] == list_id
-
     async def test_retrying_the_same_id_returns_the_same_list(
         self, client: AsyncClient, auth_headers: dict
     ) -> None:

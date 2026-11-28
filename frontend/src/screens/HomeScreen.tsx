@@ -45,7 +45,6 @@ import { useTheme } from '../providers/ThemeProvider';
 import { aiService } from '../services/aiService';
 import { ApiError, getApiErrorMessage } from '../services/apiError';
 import type { Item } from '../services/itemsService';
-import { listIconEmoji } from '../services/listIcon';
 import {
   enqueueListCacheWrite,
   listsCacheKey,
@@ -378,7 +377,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     }
   };
   const iconList = visibleLists.find((entry) => entry.id === iconListId);
-  const iconListValue = listIconEmoji(iconList?.icon);
+  const iconListValue = iconList?.icon || null;
   const handleListCreated = useCallback(
     (list: ListSimple, fromSuggestion: boolean) => {
       const expectedUserId = userId;

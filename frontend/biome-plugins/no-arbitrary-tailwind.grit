@@ -1,0 +1,8 @@
+`$cls` where {
+  $cls <: r"^['\"].*\b(?:bg|text|border|p|px|py|pt|pb|pl|pr|m|mx|my|mt|mb|ml|mr|w|h|gap|rounded)-\[[^\]]+\].*['\"]$",
+  register_diagnostic(
+    span = $cls,
+    message = "Use design-system theme utilities instead of arbitrary Tailwind bracket values.",
+    severity = "error"
+  )
+}

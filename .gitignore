@@ -13,6 +13,8 @@ htmlcov/
 .neon
 .env.local
 .omp/mcp.json
-.agents/skills/
+.agents/skills/*
+!.agents/skills/verify-tiernerd/
+.verify/
 skills-lock.json
 node_modules/

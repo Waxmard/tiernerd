@@ -1,9 +1,13 @@
 import type React from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import {
   Keyboard,
+  KeyboardAvoidingView,
   Pressable,
   ScrollView,
+  type ScrollViewInstance,
   Text,
+  TextInput,
   TouchableWithoutFeedback,
   View,
 } from 'react-native';
@@ -12,6 +16,7 @@ import { NotificationToast } from '../../providers/NotificationProvider';
 import { useListHue } from '../../providers/ThemeProvider';
 import { Button } from './Button';
 import { Emoji } from './Emoji';
+import { InputFocusContext } from './Input';
 
 const CARD_SHADOW = {
   shadowColor: 'black',
@@ -20,6 +25,22 @@ const CARD_SHADOW = {
   shadowRadius: 12,
   elevation: 8,
 };
+
+const REVEAL_MARGIN = 12;
+
+function revealFocusedInput(
+  scroll: ScrollViewInstance | null,
+  scrollOffset: number
+) {
+  const input = TextInput.State.currentlyFocusedInput();
+  if (!scroll || !input) return;
+  scroll.measureInWindow((_x, top, _width, height) => {
+    input.measureInWindow((_inputX, inputTop, _inputWidth, inputHeight) => {
+      const overflow = inputTop + inputHeight + REVEAL_MARGIN - (top + height);
+      if (overflow > 0) scroll.scrollTo({ y: scrollOffset + overflow });
+    });
+  });
+}
 
 interface BaseModalContentProps {
   title: string;
@@ -56,6 +77,24 @@ export const BaseModalContent: React.FC<BaseModalContentProps> = ({
 }) => {
   const safeAreaInsets = useSafeAreaInsets();
   const hue = useListHue();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const scrollOffset = useRef(0);
+
+  useEffect(() => {
+    const subscription = Keyboard.addListener('keyboardDidShow', () =>
+      revealFocusedInput(scrollRef.current, scrollOffset.current)
+    );
+    return () => subscription.remove();
+  }, []);
+
+  const revealOnFocus = useCallback(
+    () =>
+      requestAnimationFrame(() =>
+        revealFocusedInput(scrollRef.current, scrollOffset.current)
+      ),
+    []
+  );
+
   const content = (
     <View
       className="w-full flex-1 min-h-0 p-4 bg-surface dark:bg-surface-dark"
@@ -98,10 +137,15 @@ export const BaseModalContent: React.FC<BaseModalContentProps> = ({
       </View>
       {scrollable ? (
         <ScrollView
+          ref={scrollRef}
           className="flex-1 min-h-0 -m-1"
           contentContainerClassName="grow p-1"
           keyboardShouldPersistTaps="handled"
-          automaticallyAdjustKeyboardInsets
+          keyboardDismissMode="interactive"
+          scrollEventThrottle={16}
+          onScroll={(event) => {
+            scrollOffset.current = event.nativeEvent.contentOffset.y;
+          }}
         >
           {children}
         </ScrollView>
@@ -140,12 +184,20 @@ export const BaseModalContent: React.FC<BaseModalContentProps> = ({
   );
 
   return (
-    <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-      <View className="flex-1" style={{ paddingTop: safeAreaInsets.top }}>
-        <View className="flex-1 w-full items-center justify-end">
-          <TouchableWithoutFeedback>{content}</TouchableWithoutFeedback>
+    <InputFocusContext.Provider value={revealOnFocus}>
+      <TouchableWithoutFeedback accessible={false} onPress={Keyboard.dismiss}>
+        <View className="flex-1" style={{ paddingTop: safeAreaInsets.top }}>
+          <KeyboardAvoidingView
+            behavior="padding"
+            keyboardVerticalOffset={-safeAreaInsets.bottom}
+            className="flex-1 w-full items-center justify-end"
+          >
+            <TouchableWithoutFeedback accessible={false}>
+              {content}
+            </TouchableWithoutFeedback>
+          </KeyboardAvoidingView>
         </View>
-      </View>
-    </TouchableWithoutFeedback>
+      </TouchableWithoutFeedback>
+    </InputFocusContext.Provider>
   );
 };

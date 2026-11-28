@@ -3,7 +3,6 @@ import type { LayoutChangeEvent } from 'react-native';
 import { Pressable, Text, View } from 'react-native';
 import { Emoji } from '../design-system/components';
 import type { ListIcon } from '../design-system/tokens/colors';
-import { listIconEmoji } from '../services/listIcon';
 import type {
   ListOptionsInput,
   ListRankingMode,
@@ -56,7 +55,7 @@ export function ListNavBar({
   onBack,
   onDelete,
 }: ListNavBarProps) {
-  const emoji = listIconEmoji(icon);
+  const emoji = icon || null;
   return (
     <ScreenNavBar scrolled={scrolled}>
       <NavBackButton label="Lists" compact={scrolled} onPress={onBack} />
@@ -102,7 +101,7 @@ export function ListTitleBlock({
   onOpenOptions,
   onTitleLayout,
 }: ListTitleBlockProps) {
-  const emoji = listIconEmoji(icon);
+  const emoji = icon || null;
   const titleLength = Array.from(title).length;
   const titleClass =
     titleLength <= 24

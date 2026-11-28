@@ -1,6 +1,5 @@
 # syntax=docker/dockerfile:1
 
-# Multi-stage build for optimized image size
 FROM python:3.14-slim@sha256:cd89c30eda26ee911a4611b18680086e0ea42e6f5f8cbe653d07fa7958c9cec8 AS builder
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.6 /uv /uvx /bin/

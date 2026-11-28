@@ -39,7 +39,7 @@ class TestPrependZeroFallback:
 
     def test_repeated_front_insertion_stays_ordered(self) -> None:
         """Front insertions within alphabet headroom; each new key < previous."""
-        prev = generate_key_between(None, None)  # "a0"
+        prev = generate_key_between(None, None)
         for _ in range(30):
             key = generate_key_between(None, prev)
             assert key < prev, f"{key!r} not < {prev!r}"
@@ -55,7 +55,7 @@ class TestPrependZeroFallback:
 
 class TestAppendMaxFallback:
     def test_after_a_ending_with_max(self) -> None:
-        max_char = ALPHABET[-1]  # 'z'
+        max_char = ALPHABET[-1]
         result = generate_key_between("a" + max_char, None)
         assert result > "a" + max_char
 
@@ -72,10 +72,9 @@ class TestCommonPrefix:
     """a and b share a common prefix — exercises common_prefix_len logic."""
 
     def test_adjacent_chars_extends_with_suffix(self) -> None:
-        # adjacent first chars at boundary, forces extension path
         result = generate_key_between("a0", "a1")
         assert "a0" < result < "a1"
-        assert result.startswith("a0")  # extends a, doesn't replace
+        assert result.startswith("a0")
 
 
 class TestInvariants:
@@ -101,13 +100,12 @@ class TestInvariants:
         assert a < result < b, f"{a!r} < {result!r} < {b!r} failed"
 
     def test_no_key_exists_between_a_and_min_extension(self) -> None:
-        # a="a0", b="a00": any extension of "a0" is either == a or >= "a00"
         with pytest.raises(ValueError, match="cannot generate key before minimum"):
             generate_key_between("a0", "a00")
 
     def test_round_trip_insert_left_then_right(self) -> None:
-        a = generate_key_between(None, None)  # "a0"
-        b = generate_key_between(a, None)  # "a1"
+        a = generate_key_between(None, None)
+        b = generate_key_between(a, None)
         mid = generate_key_between(a, b)
         left = generate_key_between(a, mid)
         right = generate_key_between(mid, b)
