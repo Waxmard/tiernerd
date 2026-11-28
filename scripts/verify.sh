@@ -267,7 +267,7 @@ cmd_down() {
     xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
     xcrun simctl shutdown "$UDID" 2>/dev/null || true
   fi
-  rm -f "$state/state.env" "$state/token" "$state"/db.sqlite* "$state"/*.log
+  rm -f "$state/state.env" "$state/token" "$state"/db.sqlite*
   local port holder
   for port in "$BACKEND_PORT" "$METRO_PORT"; do
     holder=$(lsof -nP -tiTCP:"$port" -sTCP:LISTEN 2>/dev/null || true)

@@ -30,7 +30,10 @@ export function checkFeatureMap({ readme, features, source }) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
   const featuresDir = join(rootDir, '.agents/skills/verify-tiernerd/features');
-  if (existsSync(featuresDir)) {
+  if (!existsSync(featuresDir)) {
+    console.error('features directory missing: .agents/skills/verify-tiernerd/features');
+    process.exitCode = 1;
+  } else {
     const features = {};
     for (const file of readdirSync(featuresDir)) {
       if (file.endsWith('.md') && file !== 'README.md') features[file] = readFileSync(join(featuresDir, file), 'utf8');
