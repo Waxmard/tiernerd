@@ -45,13 +45,5 @@ class List(ListBase):
     model_config = ConfigDict(from_attributes=True)
 
 
-class ListSimple(ListBase):
-    list_id: UUID
-    user_id: UUID
-    title: str
-    description: str | None = None
-    created_at: datetime
-    updated_at: datetime
+class ListSimple(List):
     item_count: int = 0
-
-    model_config = ConfigDict(from_attributes=True)

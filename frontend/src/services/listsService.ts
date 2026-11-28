@@ -36,19 +36,6 @@ export interface ListOptionsInput {
   icon: ListIcon | null;
 }
 
-export const INVALID_RANKING_MODE =
-  'This API does not support list ranking modes. Update the backend.';
-
-const requireRankingMode = <T extends ListMetadata>(list: T): T => {
-  if (
-    !list ||
-    (list.ranking_mode !== 'rank' && list.ranking_mode !== 'score')
-  ) {
-    throw new Error(INVALID_RANKING_MODE);
-  }
-  return list;
-};
-
 const metadataForm = (metadata: object): FormData => {
   const form = new FormData();
   form.append('metadata', JSON.stringify(metadata));
@@ -57,31 +44,26 @@ const metadataForm = (metadata: object): FormData => {
 
 export const listsService = {
   getLists: (token: string): Promise<ListSimple[]> =>
-    api.get<ListSimple[]>('/api/lists/', token).then((lists) => {
-      if (!Array.isArray(lists)) throw new Error(INVALID_RANKING_MODE);
-      return lists.map((list) => requireRankingMode(list));
-    }),
+    api.get<ListSimple[]>('/api/lists/', token),
   getList: (listId: string, token: string): Promise<ListMetadata> =>
-    api
-      .get<ListMetadata>(`/api/lists/${listId}`, token)
-      .then((list) => requireRankingMode(list)),
+    api.get<ListMetadata>(`/api/lists/${listId}`, token),
   getListItems: (listId: string, token: string) =>
     api.get<Item[]>(`/api/lists/${listId}/items`, token),
   createList: (
     payload: ListCreatePayload,
     token: string
   ): Promise<ListMetadata> =>
-    api
-      .post<ListMetadata>('/api/lists/', metadataForm(payload), token)
-      .then((list) => requireRankingMode(list)),
+    api.post<ListMetadata>('/api/lists/', metadataForm(payload), token),
   updateListMetadata: (
     listId: string,
     metadata: ListMetadataPatch,
     token: string
   ): Promise<ListMetadata> =>
-    api
-      .put<ListMetadata>(`/api/lists/${listId}`, metadataForm(metadata), token)
-      .then((list) => requireRankingMode(list)),
+    api.put<ListMetadata>(
+      `/api/lists/${listId}`,
+      metadataForm(metadata),
+      token
+    ),
   setRanking: (
     listId: string,
     itemId: string,

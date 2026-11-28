@@ -50,11 +50,7 @@ def _pick_item_emoji(name: str, description: str, list_title: str) -> str:
     return suggest_emojis(name.casefold(), "item", description, list_title)[0]
 
 
-@router.post(
-    "/emoji",
-    response_model=EmojiSuggestions,
-    dependencies=[Depends(get_current_user)],
-)
+@router.post("/emoji", response_model=EmojiSuggestions)
 async def suggest_emoji_for_name(payload: EmojiSuggestionRequest) -> Any:
     """
     Suggest up to three emoji for a list or item name.

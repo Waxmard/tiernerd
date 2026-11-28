@@ -13,7 +13,6 @@ import {
 import type { ListIcon } from '../design-system/tokens/colors';
 import { useNotifyWhenOnline, useSync } from '../providers/SyncProvider';
 import { useThemeColors } from '../providers/ThemeProvider';
-import { listIconEmoji } from '../services/listIcon';
 import type {
   ListOptionsInput,
   ListRankingMode,
@@ -237,7 +236,7 @@ export function ListRankingOptions({
   };
   const pickIcon = async (emoji: string) => {
     closePicker();
-    if (savingRef.current || emoji === listIconEmoji(icon)) return;
+    if (savingRef.current || emoji === (icon || null)) return;
     savingRef.current = true;
     try {
       await onSave({
@@ -339,7 +338,7 @@ export function ListRankingOptions({
             <SectionLabel emoji="😀" label="List emoji" />
             <EmojiPickerField
               label="List emoji"
-              value={listIconEmoji(draftIcon)}
+              value={draftIcon || null}
               onChange={setDraftIcon}
               suggestFor={{
                 name: draftTitle,
@@ -382,7 +381,7 @@ export function ListRankingOptions({
       </SheetModal>
       <EmojiPickerModal
         visible={pickingIcon}
-        value={listIconEmoji(icon)}
+        value={icon || null}
         onSelect={(emoji) => void pickIcon(emoji)}
         suggestFor={{ name: title, kind: 'list', description }}
         onClose={closePicker}

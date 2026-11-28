@@ -33,7 +33,6 @@ import type { ListIcon } from '../design-system/tokens/colors';
 import { useAuth } from '../providers/AuthContext';
 import { useSync } from '../providers/SyncProvider';
 import { useTheme } from '../providers/ThemeProvider';
-import { listIconEmoji } from '../services/listIcon';
 import { SceneBackdrop } from './SceneBackdrop';
 import { WorkspacePhotoBackdrop } from './WorkspacePhotoBackdrop';
 
@@ -385,7 +384,7 @@ export function ListIdentityBadge({
         ? 'w-12 h-12 rounded-2xl'
         : 'w-9 h-9 rounded-xl';
   const iconSize = size === 'sm' ? 16 : size === 'lg' ? 28 : 20;
-  const emoji = listIconEmoji(icon);
+  const emoji = icon || null;
   if (!emoji) return null;
 
   return (

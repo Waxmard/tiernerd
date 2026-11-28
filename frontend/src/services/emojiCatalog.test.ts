@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { EMOJI_GROUPS, searchEmoji } from './emojiCatalog.ts';
-import { listIconEmoji } from './listIcon.ts';
 
 test('search matches every term against emoji names', () => {
   assert.ok(searchEmoji('pizza').some((entry) => entry.emoji === '🍕'));
@@ -20,10 +19,4 @@ test('every emoji fits the database column', () => {
       assert.ok(Array.from(entry.emoji).length <= 16, entry.emoji);
     }
   }
-});
-
-test('legacy list icon keys map to emoji and emoji pass through', () => {
-  assert.equal(listIconEmoji('coffee'), '☕');
-  assert.equal(listIconEmoji('🚀'), '🚀');
-  assert.equal(listIconEmoji(null), null);
 });
