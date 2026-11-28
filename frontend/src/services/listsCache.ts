@@ -87,9 +87,13 @@ export function sortListsByRecency(lists: ListSimple[]): ListSimple[] {
   });
 }
 
-type CachedListSimple = Omit<ListSimple, 'ranking_mode' | 'icon'> & {
+type CachedListSimple = Omit<
+  ListSimple,
+  'ranking_mode' | 'icon' | 'position'
+> & {
   ranking_mode?: ListRankingMode;
   icon?: ListIcon | null;
+  position?: number | null;
 };
 
 const isListSimple = (value: unknown): value is CachedListSimple => {
@@ -106,7 +110,10 @@ const isListSimple = (value: unknown): value is CachedListSimple => {
       typeof candidate.icon === 'string') &&
     (!('ranking_mode' in candidate) ||
       candidate.ranking_mode === 'rank' ||
-      candidate.ranking_mode === 'score')
+      candidate.ranking_mode === 'score') &&
+    (candidate.position === undefined ||
+      candidate.position === null ||
+      Number.isFinite(candidate.position))
   );
 };
 
@@ -125,6 +132,7 @@ export function parseCachedLists(raw: string | null): ListSimple[] | null {
           ...list,
           icon: list.icon ?? null,
           ranking_mode: list.ranking_mode ?? 'score',
+          position: list.position ?? null,
         }))
       )
     : null;

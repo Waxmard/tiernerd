@@ -39,7 +39,7 @@ Run the index top to bottom. `account.md` ends with `Sign out`, which ends the s
 ## Index
 
 - [account](account.md): sign-in gate, session restore, profile, appearance, workspace background, sign out
-- [lists-home](lists-home.md): home list, empty state, create list, pull to refresh, load error
+- [lists-home](lists-home.md): home list, empty state, create list, sort and manual order, pull to refresh, load error
 - [list-detail](list-detail.md): list header, title and description edit, options sheet, ranking mode, delete list
 - [add-and-rank](add-and-rank.md): add an item, comparison flow, undo, discard, result sheet, first-item skip
 - [item-detail](item-detail.md): item details, edit, manual score, re-rank, delete item

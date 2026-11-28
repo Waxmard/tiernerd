@@ -1,5 +1,6 @@
 import { api } from './api';
 import { ApiError, getApiErrorMessage } from './apiError';
+import type { ListSort } from './listSort';
 
 export interface User {
   user_id: string;
@@ -7,6 +8,7 @@ export interface User {
   username?: string;
   photo_url?: string | null;
   background_photo_id?: string | null;
+  list_sort?: string;
   created_at: string;
   updated_at: string;
 }
@@ -83,5 +85,13 @@ export const authService = {
 
   clearBackgroundPhoto(token: string): Promise<User> {
     return api.delete<User>('/api/users/me/background', token);
+  },
+
+  setListSort(listSort: ListSort, token: string): Promise<User> {
+    return api.put<User>(
+      '/api/users/me/list-sort',
+      { list_sort: listSort },
+      token
+    );
   },
 };

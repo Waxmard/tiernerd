@@ -17,7 +17,13 @@ import {
   signInNativeGoogle,
   signOutNativeGoogle,
 } from '../services/googleSignIn';
+import {
+  type ListSort,
+  parseListSort,
+  reconcileListSort,
+} from '../services/listSort';
 import { restoreNavKey, restoreViewKey } from '../services/sessionRestore';
+import { pendingOps } from '../services/syncQueue';
 
 interface User {
   id: string;
@@ -25,6 +31,7 @@ interface User {
   displayName: string;
   photoUrl?: string;
   backgroundPhotoId: string | null;
+  listSort: ListSort;
 }
 
 interface AuthContextType {
@@ -37,6 +44,7 @@ interface AuthContextType {
   googleAvailable: boolean;
   signOut: () => Promise<void>;
   updateUser: (apiUser: ApiUser) => Promise<void>;
+  setListSort: (listSort: ListSort) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -62,6 +70,7 @@ const toLocalUser = (apiUser: ApiUser): User => ({
   displayName: apiUser.username || apiUser.email.split('@')[0] || apiUser.email,
   photoUrl: apiUser.photo_url ?? undefined,
   backgroundPhotoId: apiUser.background_photo_id ?? null,
+  listSort: parseListSort(apiUser.list_sort),
 });
 
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
@@ -71,6 +80,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [isRestoring, setIsRestoring] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const signInPending = useRef(false);
+  const userRef = useRef<User | null>(null);
+  userRef.current = user;
 
   const saveAuthState = useCallback(async (newToken: string, newUser: User) => {
     await AsyncStorage.setItem(AUTH_TOKEN_KEY, newToken);
@@ -93,8 +104,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       setIsRestoring(false);
     };
 
-    const revalidate = async (storedToken: string) => {
+    const revalidate = async (storedToken: string, userId: string) => {
+      const before = await pendingOps(userId);
       const result = await authService.validateToken(storedToken);
+      const after = await pendingOps(userId);
       if (cancelled) {
         return;
       }
@@ -106,7 +119,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         console.warn('Session revalidation failed:', result.error);
       }
       if (result.user) {
-        const localUser = toLocalUser(result.user);
+        const serverUser = toLocalUser(result.user);
+        const localUser = {
+          ...serverUser,
+          listSort: reconcileListSort(serverUser.listSort, [
+            ...before,
+            ...after,
+          ]),
+        };
         setUser(localUser);
         await AsyncStorage.setItem(USER_DATA_KEY, JSON.stringify(localUser));
       }
@@ -126,8 +146,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         return;
       }
       if (storedToken && storedUser) {
+        let restoredUserId: string;
         try {
-          setUser(JSON.parse(storedUser) as User);
+          const parsed = JSON.parse(storedUser) as User;
+          setUser({ ...parsed, listSort: parseListSort(parsed.listSort) });
+          restoredUserId = parsed.id;
           setToken(storedToken);
         } catch {
           await clearAuthState();
@@ -135,7 +158,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           return;
         }
         settle();
-        void revalidate(storedToken);
+        void revalidate(storedToken, restoredUserId);
         return;
       }
       settle();
@@ -183,9 +206,22 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   }, [saveAuthState]);
 
   const updateUser = useCallback(async (apiUser: ApiUser): Promise<void> => {
-    const localUser = toLocalUser(apiUser);
+    const localUser = {
+      ...toLocalUser(apiUser),
+      listSort: userRef.current?.listSort ?? 'modified',
+    };
+    userRef.current = localUser;
     setUser(localUser);
     await AsyncStorage.setItem(USER_DATA_KEY, JSON.stringify(localUser));
+  }, []);
+
+  const setListSort = useCallback(async (listSort: ListSort): Promise<void> => {
+    const current = userRef.current;
+    if (!current) return;
+    const next = { ...current, listSort };
+    userRef.current = next;
+    setUser(next);
+    await AsyncStorage.setItem(USER_DATA_KEY, JSON.stringify(next));
   }, []);
 
   const signOut = useCallback(async () => {
@@ -224,6 +260,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       googleAvailable: Platform.OS === 'ios' && googleSignInAvailable,
       signOut,
       updateUser,
+      setListSort,
     }),
     [
       user,
@@ -234,6 +271,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       signInWithGoogle,
       signOut,
       updateUser,
+      setListSort,
     ]
   );
 

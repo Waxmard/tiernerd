@@ -2,6 +2,7 @@ import './global.css';
 import React from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from './src/providers/AuthContext';
 import {
@@ -48,16 +49,18 @@ const AppShell = () => {
 
 export default function App() {
   return (
-    <SafeAreaProvider>
-      <ThemeProvider>
-        <NotificationProvider>
-          <AuthProvider>
-            <SyncProvider>
-              <AppShell />
-            </SyncProvider>
-          </AuthProvider>
-        </NotificationProvider>
-      </ThemeProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <ThemeProvider>
+          <NotificationProvider>
+            <AuthProvider>
+              <SyncProvider>
+                <AppShell />
+              </SyncProvider>
+            </AuthProvider>
+          </NotificationProvider>
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }

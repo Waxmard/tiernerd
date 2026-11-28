@@ -575,6 +575,88 @@ class TestListWriteFormats:
         assert detail.json()["title"] == original_title
 
 
+class TestSetListOrder:
+    async def create(self, client: AsyncClient, headers: dict, title: str) -> str:
+        response = await client.post(
+            "/api/lists/", files=metadata_files({"title": title}), headers=headers
+        )
+        assert response.status_code == 200
+        return response.json()["list_id"]
+
+    async def snapshot(self, client: AsyncClient, headers: dict) -> dict:
+        response = await client.get("/api/lists/", headers=headers)
+        assert response.status_code == 200
+        return {row["list_id"]: row for row in response.json()}
+
+    async def test_order_places_named_lists_and_keeps_updated_at(
+        self, client: AsyncClient, test_user: User, auth_headers: dict
+    ):
+        a = await self.create(client, auth_headers, "A")
+        b = await self.create(client, auth_headers, "B")
+        c = await self.create(client, auth_headers, "C")
+        before = await self.snapshot(client, auth_headers)
+
+        response = await client.put(
+            "/api/lists/order", json={"list_ids": [c, a]}, headers=auth_headers
+        )
+        assert response.status_code == 204
+
+        after = await self.snapshot(client, auth_headers)
+        assert [after[i]["position"] for i in (c, a, b)] == [0, 1, None]
+        assert all(after[i]["updated_at"] == before[i]["updated_at"] for i in after)
+
+        response = await client.put(
+            "/api/lists/order", json={"list_ids": [b]}, headers=auth_headers
+        )
+        assert response.status_code == 204
+        after = await self.snapshot(client, auth_headers)
+        assert [after[i]["position"] for i in (b, a, c)] == [0, None, None]
+
+    async def test_order_ignores_other_users_and_unknown_lists(
+        self,
+        client: AsyncClient,
+        test_user2: User,
+        auth_headers: dict,
+        auth_headers_user2: dict,
+    ):
+        mine = await self.create(client, auth_headers, "Mine")
+        theirs = await self.create(client, auth_headers_user2, "Theirs")
+
+        response = await client.put(
+            "/api/lists/order",
+            json={"list_ids": [theirs, str(uuid.uuid4()), mine]},
+            headers=auth_headers,
+        )
+        assert response.status_code == 204
+        assert (await self.snapshot(client, auth_headers_user2))[theirs][
+            "position"
+        ] is None
+        assert (await self.snapshot(client, auth_headers))[mine]["position"] == 2
+
+    async def test_order_repeated_id_keeps_first_place(
+        self, client: AsyncClient, auth_headers: dict
+    ):
+        a = await self.create(client, auth_headers, "A")
+        b = await self.create(client, auth_headers, "B")
+        response = await client.put(
+            "/api/lists/order", json={"list_ids": [a, b, a]}, headers=auth_headers
+        )
+        assert response.status_code == 204
+        after = await self.snapshot(client, auth_headers)
+        assert [after[a]["position"], after[b]["position"]] == [0, 1]
+
+    async def test_order_rejects_invalid_bodies_and_anonymous_calls(
+        self, client: AsyncClient, auth_headers: dict
+    ):
+        for body in ({"list_ids": ["nope"]}, {"list_ids": [], "x": 1}):
+            response = await client.put(
+                "/api/lists/order", json=body, headers=auth_headers
+            )
+            assert response.status_code == 422
+        response = await client.put("/api/lists/order", json={"list_ids": []})
+        assert response.status_code == 401
+
+
 class TestDeleteList:
     async def test_delete_list_success(
         self,

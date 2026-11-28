@@ -391,6 +391,30 @@ def photo_storage(monkeypatch: MonkeyPatch):
     return objects, events
 
 
+class TestListSort:
+    async def test_default_and_update(self, client: AsyncClient, auth_headers: dict):
+        me = await client.get("/api/users/me", headers=auth_headers)
+        assert me.json()["list_sort"] == "modified"
+
+        response = await client.put(
+            "/api/users/me/list-sort",
+            json={"list_sort": "manual"},
+            headers=auth_headers,
+        )
+        assert response.status_code == 200
+        assert response.json()["list_sort"] == "manual"
+        me = await client.get("/api/users/me", headers=auth_headers)
+        assert me.json()["list_sort"] == "manual"
+
+    async def test_rejects_unknown_sort(self, client: AsyncClient, auth_headers: dict):
+        response = await client.put(
+            "/api/users/me/list-sort",
+            json={"list_sort": "random"},
+            headers=auth_headers,
+        )
+        assert response.status_code == 422
+
+
 class TestBackgroundPhoto:
     async def test_upload_sets_id_and_serves_private_bytes(
         self, client: AsyncClient, auth_headers: dict, photo_storage

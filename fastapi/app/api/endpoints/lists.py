@@ -25,6 +25,7 @@ from app.schemas.item import Item, RankingSetRequest
 from app.schemas.list import (
     List,
     ListCreate,
+    ListOrderUpdate,
     ListSimple,
     ListUpdate,
 )
@@ -87,6 +88,15 @@ async def read_lists(
         db, current_user.user_id, skip, limit
     )
     return [build_list_simple_response(row) for row in lists_with_counts]
+
+
+@router.put("/order", status_code=status.HTTP_204_NO_CONTENT)
+async def set_list_order(
+    payload: ListOrderUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> None:
+    await list_crud.set_order(db, current_user.user_id, payload.list_ids)
 
 
 @router.post("/", response_model=List)

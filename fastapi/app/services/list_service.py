@@ -23,5 +23,6 @@ def build_list_simple_response(row: tuple[Any, ...]) -> dict[str, Any]:
         "ranking_mode": list_obj.ranking_mode,
         "created_at": list_obj.created_at,
         "updated_at": list_obj.updated_at,
+        "position": list_obj.position,
         "item_count": item_count,
     }

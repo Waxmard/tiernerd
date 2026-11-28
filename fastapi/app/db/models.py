@@ -27,6 +27,12 @@ class Base(DeclarativeBase):
 
 class User(Base):
     __tablename__ = "users"
+    __table_args__ = (
+        CheckConstraint(
+            "list_sort IN ('modified', 'manual', 'title', 'created')",
+            name="ck_users_list_sort",
+        ),
+    )
 
     user_id: Mapped[uuid.UUID] = mapped_column(
         primary_key=True, index=True, default=uuid.uuid4
@@ -37,6 +43,9 @@ class User(Base):
     )
     photo_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     background_photo_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
+    list_sort: Mapped[str] = mapped_column(
+        String(8), nullable=False, default="modified", server_default="modified"
+    )
     is_admin: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime.datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
@@ -68,6 +77,7 @@ class List(Base):
     ranking_mode: Mapped[str] = mapped_column(
         String(5), nullable=False, default="score", server_default="score"
     )
+    position: Mapped[int | None] = mapped_column(nullable=True)
     created_at: Mapped[datetime.datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

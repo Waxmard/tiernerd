@@ -2,7 +2,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update as sql_update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import Item as ItemModel, List as ListModel
@@ -61,6 +61,26 @@ async def get_by_user_with_stats(
     )
     result = await db.execute(query)
     return list(result.tuples().all())
+
+
+async def set_order(
+    db: AsyncSession, user_id: uuid.UUID, list_ids: list[uuid.UUID]
+) -> None:
+    await db.execute(
+        sql_update(ListModel)
+        .where(ListModel.user_id == user_id)
+        .values(position=None, updated_at=ListModel.updated_at)
+        .execution_options(synchronize_session=False)
+    )
+    # ponytail: one UPDATE per list; use one CASE update at hundreds of lists
+    for index, list_id in enumerate(dict.fromkeys(list_ids)):
+        await db.execute(
+            sql_update(ListModel)
+            .where(ListModel.list_id == list_id, ListModel.user_id == user_id)
+            .values(position=index, updated_at=ListModel.updated_at)
+            .execution_options(synchronize_session=False)
+        )
+    await db.commit()
 
 
 async def create(db: AsyncSession, list_obj: ListModel) -> ListModel:

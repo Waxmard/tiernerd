@@ -4,7 +4,7 @@ Changes are saved on the device first, queued in an outbox, and sent to the serv
 
 ## Sub-features
 
-- Outbox: every list, item, and ranking change is applied locally at once, then queued under the AsyncStorage key `outbox:v1:<user id>` and sent in order. The screen shows the local result whether or not the server answered.
+- Outbox: every list, item, and ranking change is applied locally at once, then queued under the AsyncStorage key `outbox:v1:<user id>` and sent in order. The screen shows the local result whether or not the server answered. The Home sort choice and manual list order are queued the same way.
 - Flush: runs after each change, when the app becomes active, when the connection state changes to online, when the user session loads, and on every Home refresh. A request that fails to connect or times out (10 seconds) or gets a 5xx keeps the op queued; nothing is lost and no queue toast appears.
 - Rejected ops: a 409 rolls the local change back and shows the server message; a 422 keeps the op and shows `Saved on this device — sync failed: <message>`; a 404 on a list or item edit shows `A list you edited was deleted on another device. Your edit was discarded.` or `An item you edited was deleted on another device. Your edit was discarded.`; a missing token shows `Sign in again to save your pending changes.`
 - Load failure: a failed Home refresh shows the toast `Unable to reach the server. Check your connection and try again.`; with no cached lists Home shows the card `Couldn't load your lists` with `Try again`.

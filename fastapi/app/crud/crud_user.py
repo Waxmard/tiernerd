@@ -46,3 +46,11 @@ async def set_background_photo(
     await db.commit()
     await db.refresh(db_obj)
     return db_obj
+
+
+async def set_list_sort(db: AsyncSession, db_obj: User, list_sort: str) -> User:
+    db_obj.list_sort = list_sort
+    db.add(db_obj)
+    await db.commit()
+    await db.refresh(db_obj)
+    return db_obj

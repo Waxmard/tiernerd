@@ -122,6 +122,7 @@ export const CreateListContent = forwardRef<
       created_at: now,
       updated_at: now,
       item_count: 0,
+      position: null,
     };
     try {
       const outcome = await mutate(

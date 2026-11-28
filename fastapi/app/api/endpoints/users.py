@@ -25,11 +25,13 @@ from app.crud.crud_user import (
     create_user as crud_create_user,
     get_user_by_email,
     set_background_photo,
+    set_list_sort,
 )
 from app.db.database import get_db
 from app.db.models import User as UserModel
 from app.schemas.user import (
     GoogleLogin,
+    ListSortUpdate,
     Token,
     User,
 )
@@ -167,6 +169,15 @@ async def clear_background(
     user = await set_background_photo(db, current_user, None)
     await _discard_photo(user.user_id, previous)
     return user
+
+
+@router.put("/me/list-sort", response_model=User)
+async def set_list_sort_choice(
+    payload: ListSortUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: UserModel = Depends(get_current_user),
+) -> Any:
+    return await set_list_sort(db, current_user, payload.list_sort)
 
 
 @router.get("/me/background/{photo_id}")

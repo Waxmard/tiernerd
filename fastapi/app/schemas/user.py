@@ -1,7 +1,10 @@
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+ListSort = Literal["modified", "manual", "title", "created"]
 
 
 class UserBase(BaseModel):
@@ -13,6 +16,12 @@ class GoogleLogin(BaseModel):
     id_token: str
 
 
+class ListSortUpdate(BaseModel):
+    list_sort: ListSort
+
+    model_config = ConfigDict(extra="forbid")
+
+
 class User(UserBase):
     user_id: UUID
     created_at: datetime
@@ -20,6 +29,7 @@ class User(UserBase):
     is_admin: bool
     photo_url: str | None = None
     background_photo_id: UUID | None = None
+    list_sort: ListSort = "modified"
 
     model_config = ConfigDict(from_attributes=True)
 

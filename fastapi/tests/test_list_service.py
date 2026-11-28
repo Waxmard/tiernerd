@@ -68,6 +68,7 @@ class TestBuildListSimpleResponse:
             description = "Test description"
             icon = None
             ranking_mode = "score"
+            position = 2
             created_at = datetime.now()
             updated_at = datetime.now()
 
@@ -75,3 +76,4 @@ class TestBuildListSimpleResponse:
         result = build_list_simple_response(row)
 
         assert result["item_count"] == 0
+        assert result["position"] == 2

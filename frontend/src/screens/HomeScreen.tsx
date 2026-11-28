@@ -2,21 +2,22 @@ import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from '@react-navigation/native';
 import type React from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  FlatList,
-  type ListRenderItemInfo,
   Pressable,
+  RefreshControl,
   Text,
   TouchableOpacity,
   useWindowDimensions,
   View,
 } from 'react-native';
+import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import {
   SafeAreaView,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
+import Sortable from 'react-native-sortables';
 import { AddItemContent } from '../components/AddItemContent';
 import {
   type CreatedList,
@@ -24,20 +25,25 @@ import {
   type CreateListContentHandle,
 } from '../components/CreateListModal';
 import { EmojiPickerModal } from '../components/EmojiPicker';
+import { HomeListCard } from '../components/HomeListCard';
 import {
   FLOATING_ACTIONS_CLEARANCE,
   FloatingActions,
   ImmersiveScreenShell,
   ListBottomFade,
-  ListIdentityBadge,
   NavBarTitle,
   NavProfileButton,
   ScreenNavBar,
   useScrolledPast,
 } from '../components/ImmersiveBoard';
 import { useItemWorkspace } from '../components/useItemWorkspace';
-import { Button, Emoji, SheetModal } from '../design-system/components';
-import type { ListIcon } from '../design-system/tokens/colors';
+import {
+  BaseModalContent,
+  Button,
+  ChoiceSelector,
+  Emoji,
+  SheetModal,
+} from '../design-system/components';
 import type { RootStackScreenProps } from '../navigation/types';
 import { useAuth } from '../providers/AuthContext';
 import { useNotifyWhenOnline, useSync } from '../providers/SyncProvider';
@@ -45,6 +51,12 @@ import { useTheme } from '../providers/ThemeProvider';
 import { aiService } from '../services/aiService';
 import { ApiError, getApiErrorMessage } from '../services/apiError';
 import type { Item } from '../services/itemsService';
+import {
+  applyListOrder,
+  LIST_SORT_CHOICES,
+  type ListSort,
+  sortLists,
+} from '../services/listSort';
 import {
   enqueueListCacheWrite,
   listsCacheKey,
@@ -57,44 +69,21 @@ import { pendingOps } from '../services/syncQueue';
 import { newId } from '../utils/id';
 
 type ModalStep = 'create' | 'addItem' | null;
-interface TierList {
-  id: string;
-  title: string;
-  description: string | null;
-  icon: ListIcon | null;
-  itemCount: number;
-  updatedAt: Date;
-}
 type HomeScreenProps = RootStackScreenProps<'Main'>;
-const toTierList = (list: ListSimple): TierList => ({
-  id: list.list_id,
-  title: list.title,
-  description: list.description,
-  icon: list.icon ?? null,
-  itemCount: list.item_count,
-  updatedAt: new Date(list.updated_at),
-});
-const itemCountLabel = (count: number) =>
-  `${count} ${count === 1 ? 'item' : 'items'}`;
 export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
-  const { user, token } = useAuth();
+  const { user, token, setListSort } = useAuth();
   const { flush, isOffline, lastSyncedAt, mutate } = useSync();
   const notify = useNotifyWhenOnline();
   const isOfflineRef = useRef(isOffline);
   isOfflineRef.current = isOffline;
   const userId = user?.id ?? null;
+  const sort = user?.listSort ?? 'modified';
   const { colors } = useTheme();
   const safeAreaInsets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const columns = windowWidth >= 1280 ? 3 : windowWidth >= 768 ? 2 : 1;
   const horizontalGutter = windowWidth >= 1024 ? 24 : 16;
-  const availableWidth = Math.min(
-    windowWidth - safeAreaInsets.left - safeAreaInsets.right,
-    1280
-  );
-  const cardWidth =
-    (availableWidth - 2 * horizontalGutter - 12 * (columns - 1)) / columns;
-  const [lists, setLists] = useState<TierList[]>([]);
+  const [lists, setLists] = useState<ListSimple[]>([]);
   const listsRef = useRef(lists);
   listsRef.current = lists;
   const [hasSnapshot, setHasSnapshot] = useState(false);
@@ -108,6 +97,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     snapshotIdentity.userId === userId &&
     snapshotIdentity.token === token;
   const visibleLists = currentSnapshot ? lists : [];
+  const sortedLists = useMemo(
+    () => sortLists(visibleLists, sort),
+    [visibleLists, sort]
+  );
   const [isLoading, setIsLoading] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -119,6 +112,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   const suggestedTitlesRef = useRef<string[]>([]);
   const [pendingList, setPendingList] = useState<CreatedList | null>(null);
   const [iconListId, setIconListId] = useState<string | null>(null);
+  const [sortOpen, setSortOpen] = useState(false);
+  const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const createListRef = useRef<CreateListContentHandle | null>(null);
   const bypassBeforeRemoveRef = useRef(false);
   const closingForNavigationRef = useRef(false);
@@ -171,7 +166,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
           : sortListsByRecency(fetched);
         if (!isCurrent()) return;
         liveResponseRef.current += 1;
-        setLists(result.map(toTierList));
+        setLists(result);
         setSnapshotIdentity({ userId, token });
         setHasSnapshot(true);
         setLoadFailed(false);
@@ -246,7 +241,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
           if (!isCurrent() || cacheRevision !== liveResponseRef.current) return;
           const cached = parseCachedLists(raw);
           if (cached) {
-            setLists(cached.map(toTierList));
+            setLists(cached);
             setSnapshotIdentity({
               userId: identityUserId,
               token: identityToken,
@@ -310,7 +305,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
         )
       );
       if (!cached || !isIdentityCurrent(expectedUserId, expectedToken)) return;
-      setLists(cached.map(toTierList));
+      setLists(cached);
       setSnapshotIdentity({ userId: expectedUserId, token: expectedToken });
       setHasSnapshot(true);
     },
@@ -334,6 +329,46 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     }
     await refreshLists().catch(() => showCachedLists(userId, token));
   };
+  const closeSort = () => setSortOpen(false);
+  const changeSort = async (next: ListSort) => {
+    if (next === sort || !userId) return;
+    const now = new Date().toISOString();
+    try {
+      const outcome = await mutate(
+        { id: newId(), createdAt: now, kind: 'user.listSort', listSort: next },
+        {
+          applyLocal: () => setListSort(next),
+          rollbackLocal: () => setListSort(sort),
+        }
+      );
+      if (outcome.status === 'rejected') notify(outcome.message);
+    } catch (err) {
+      notify(getApiErrorMessage(err, 'Unable to save the sort order.'));
+    }
+  };
+  const saveOrder = async (listIds: string[]) => {
+    if (!userId) return;
+    setLists((previous) => applyListOrder(previous, listIds));
+    const now = new Date().toISOString();
+    try {
+      const outcome = await mutate(
+        { id: newId(), createdAt: now, kind: 'lists.reorder', listIds },
+        { applyLocal: () => localLibrary.applyLocalListOrder(userId, listIds) }
+      );
+      if (outcome.status === 'rejected') notify(outcome.message);
+    } catch (err) {
+      notify(getApiErrorMessage(err, 'Unable to save the list order.'));
+    }
+    await refreshLists().catch(() => showCachedLists(userId, token));
+  };
+  const moveList = (listId: string, direction: -1 | 1) => {
+    const ids = sortedLists.map((list) => list.list_id);
+    const from = ids.indexOf(listId);
+    const to = from + direction;
+    if (from < 0 || to < 0 || to >= ids.length) return;
+    ids.splice(to, 0, ...ids.splice(from, 1));
+    void saveOrder(ids);
+  };
   const autoFillListIcon = async (list: ListSimple) => {
     if (!token || list.icon || isOfflineRef.current) return;
     const expectedUserId = userId;
@@ -345,7 +380,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
       .catch((): string[] => []);
     if (!icon || !isIdentityCurrent(expectedUserId, token)) return;
     if (
-      listsRef.current.find((entry) => entry.id === list.list_id)?.icon !== null
+      listsRef.current.find((entry) => entry.list_id === list.list_id)?.icon !==
+      null
     )
       return;
     await saveListIcon(list.list_id, icon);
@@ -376,18 +412,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
       setIsSuggesting(false);
     }
   };
-  const iconList = visibleLists.find((entry) => entry.id === iconListId);
+  const iconList = visibleLists.find((entry) => entry.list_id === iconListId);
   const iconListValue = iconList?.icon || null;
   const handleListCreated = useCallback(
     (list: ListSimple, fromSuggestion: boolean) => {
       const expectedUserId = userId;
       const expectedToken = token;
-      const created = toTierList(list);
-      setLists((previous) =>
-        [created, ...previous.filter((entry) => entry.id !== created.id)].sort(
-          (a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()
-        )
-      );
+      setLists((previous) => [
+        list,
+        ...previous.filter((entry) => entry.list_id !== list.list_id),
+      ]);
       setSnapshotIdentity({ userId: expectedUserId, token: expectedToken });
       setHasSnapshot(true);
       setIsLoading(false);
@@ -467,84 +501,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     wasOfflineRef.current = isOffline;
   }, [isOffline, refreshLists]);
 
-  const formatDate = (date: Date) => {
-    const age = Math.floor((Date.now() - date.getTime()) / 86400000);
-    if (age === 0) return 'today';
-    if (age === 1) return 'yesterday';
-    if (age < 7) return `${age} days ago`;
-    return date.toLocaleDateString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      year:
-        date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric',
-    });
-  };
-  const renderRow = ({ item }: ListRenderItemInfo<TierList>) => {
-    const titleLength = Array.from(item.title).length;
-    const count = itemCountLabel(item.itemCount);
-    return (
-      <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityLabel={`${item.title}, ${count}`}
-        accessibilityHint="Open tier list"
-        accessibilityActions={[{ name: 'changeIcon', label: 'Change emoji' }]}
-        onAccessibilityAction={(event) => {
-          if (event.nativeEvent.actionName === 'changeIcon')
-            setIconListId(item.id);
-        }}
-        onPress={() =>
-          navigation.navigate('ListDetail', {
-            listId: item.id,
-            listTitle: item.title,
-          })
-        }
-        activeOpacity={0.7}
-        style={{ width: cardWidth }}
-        className="shrink-0 flex-row items-center gap-3 rounded-2xl border border-card-line bg-card p-4 dark:border-card-line-dark dark:bg-card-dark"
-      >
-        {item.icon ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Change emoji for ${item.title}`}
-            accessibilityHint="Opens the emoji picker"
-            hitSlop={6}
-            onPress={() => setIconListId(item.id)}
-            style={({ pressed }) => (pressed ? { opacity: 0.7 } : undefined)}
-          >
-            <ListIdentityBadge size="lg" icon={item.icon} />
-          </Pressable>
-        ) : null}
-        <View className="flex-1 min-w-0 gap-1">
-          <Text
-            numberOfLines={2}
-            className={`${
-              titleLength <= 40 ? 'text-title-medium' : 'text-title-small'
-            } font-semibold text-card-ink dark:text-card-ink-dark`}
-          >
-            {item.title}
-          </Text>
-          <View className="flex-row flex-wrap items-center gap-x-3">
-            <Text className="text-body-small text-card-ink-muted dark:text-card-ink-muted-dark">
-              {count}
-            </Text>
-            <Text className="text-body-small text-card-ink-muted dark:text-card-ink-muted-dark">
-              Modified {formatDate(item.updatedAt)}
-            </Text>
-          </View>
-        </View>
-        <Ionicons
-          name="chevron-forward"
-          size={20}
-          color={colors['card-ink-muted']}
-          accessible={false}
-        />
-      </TouchableOpacity>
-    );
-  };
   const nav = useScrolledPast();
   const navScrolled = currentSnapshot && nav.scrolled;
   const titleBlock = (
-    <View className="pt-1 pb-2">
+    <View className="flex-row items-center justify-between pt-1 pb-2">
       <Text
         onLayout={nav.onTitleLayout}
         accessibilityRole="header"
@@ -552,30 +512,43 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
       >
         My lists
       </Text>
+      {visibleLists.length > 1 ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Sort lists"
+          onPress={() => setSortOpen(true)}
+          style={({ pressed }) => (pressed ? { opacity: 0.7 } : undefined)}
+          className="w-11 h-11 items-center justify-center shrink-0"
+        >
+          <Ionicons
+            name="swap-vertical"
+            size={24}
+            color={colors['ink-muted']}
+            accessible={false}
+          />
+        </Pressable>
+      ) : null}
     </View>
   );
   const content = currentSnapshot ? (
     <ListBottomFade>
-      <FlatList
-        key={columns}
-        className="flex-1 min-h-0"
-        data={visibleLists}
-        numColumns={columns}
-        columnWrapperStyle={columns > 1 ? { gap: 12 } : undefined}
-        renderItem={renderRow}
-        keyExtractor={(item) => item.id}
+      <Animated.ScrollView
+        ref={scrollRef}
+        style={{ flex: 1, minHeight: 0 }}
         showsVerticalScrollIndicator={false}
-        refreshing={isRefreshing}
-        onRefresh={handleRefresh}
+        onScroll={nav.onScroll}
+        scrollEventThrottle={16}
         contentContainerStyle={{
           paddingBottom:
             16 + FLOATING_ACTIONS_CLEARANCE + safeAreaInsets.bottom,
           gap: 12,
         }}
-        ListHeaderComponent={titleBlock}
-        onScroll={nav.onScroll}
-        scrollEventThrottle={16}
-        ListEmptyComponent={
+        refreshControl={
+          <RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} />
+        }
+      >
+        {titleBlock}
+        {sortedLists.length === 0 ? (
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel="Create a list. Start ranking what you love."
@@ -593,8 +566,37 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
               </Text>
             </View>
           </TouchableOpacity>
-        }
-      />
+        ) : (
+          <Sortable.Grid
+            data={sortedLists}
+            keyExtractor={(list) => list.list_id}
+            columns={columns}
+            rowGap={12}
+            columnGap={12}
+            customHandle
+            sortEnabled={sort === 'manual'}
+            scrollableRef={scrollRef}
+            onDragEnd={({ data, fromIndex, toIndex }) => {
+              if (fromIndex !== toIndex)
+                void saveOrder(data.map((list) => list.list_id));
+            }}
+            renderItem={({ item }) => (
+              <HomeListCard
+                list={item}
+                showHandle={sort === 'manual'}
+                onOpen={() =>
+                  navigation.navigate('ListDetail', {
+                    listId: item.list_id,
+                    listTitle: item.title,
+                  })
+                }
+                onChangeIcon={() => setIconListId(item.list_id)}
+                onMove={(direction) => moveList(item.list_id, direction)}
+              />
+            )}
+          />
+        )}
+      </Animated.ScrollView>
     </ListBottomFade>
   ) : loadFailed && !isLoading ? (
     <>
@@ -689,6 +691,23 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
                 listTitle={pendingList.title}
               />
             ) : null)}
+        </SheetModal>
+        <SheetModal
+          visible={sortOpen}
+          accessibilityLabel="Sort lists"
+          onRequestClose={closeSort}
+        >
+          <BaseModalContent title="Sort lists" emoji="↕️" onClose={closeSort}>
+            <ChoiceSelector
+              label="Sort by"
+              choices={LIST_SORT_CHOICES}
+              value={sort}
+              onChange={(next) => {
+                closeSort();
+                void changeSort(next);
+              }}
+            />
+          </BaseModalContent>
         </SheetModal>
         <EmojiPickerModal
           visible={iconListId !== null}
