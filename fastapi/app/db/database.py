@@ -9,7 +9,6 @@ from app.settings import get_settings
 connect_args: dict[str, Any] = {}
 pool_kwargs: dict[str, Any] = {}
 if get_settings().APP_ENV == "production":
-    # connect_args reach asyncpg.connect(); pool sizing belongs to the engine.
     connect_args = {
         "server_settings": {"jit": "off"},
         "command_timeout": 60,
@@ -55,10 +54,8 @@ async def create_tables() -> None:
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 
-    # Auto-seed dev users in development. `scripts/` lives outside the `app`
-    # package and is dev-only, so the import stays lazy + scoped here.
     if get_settings().APP_ENV == "development":
-        from scripts.seed import seed_users  # noqa: PLC0415
+        from scripts.seed import seed_users
 
         async with SessionLocal() as session:
             await seed_users(session)

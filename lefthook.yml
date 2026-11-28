@@ -45,3 +45,11 @@ pre-commit:
         - "frontend/src/**/*.{ts,tsx}"
         - ".agents/skills/verify-tiernerd/features/*.md"
       run: node scripts/check-feature-map.mjs
+
+    no-comments:
+      glob: "*.{py,ts,tsx,js,jsx,mjs,cjs}"
+      run: python3 scripts/check-comments.py {staged_files}
+
+    doc-budgets:
+      glob: "{AGENTS.md,doc-budgets.json}"
+      run: bash scripts/check-doc-budgets.sh

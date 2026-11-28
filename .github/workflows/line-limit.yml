@@ -13,3 +13,5 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: bash scripts/check-line-limit.sh
+      - run: python3 scripts/check-comments.py
+      - run: bash scripts/check-doc-budgets.sh

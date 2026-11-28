@@ -3,7 +3,6 @@
 import os
 from collections.abc import AsyncGenerator
 
-# Set test environment variables before importing app
 os.environ["SECRET_KEY"] = "test-secret-key-for-testing-only"
 os.environ["DATABASE_URL"] = "sqlite+aiosqlite:///:memory:"
 os.environ["APP_ENV"] = "test"

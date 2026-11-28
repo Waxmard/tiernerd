@@ -71,9 +71,8 @@ class TestReadCurrentUser:
 
         from app.settings import get_settings
 
-        # Create a token without the 'sub' claim
         expire = datetime.now(UTC) + timedelta(minutes=30)
-        to_encode = {"exp": expire}  # Missing 'sub' claim
+        to_encode = {"exp": expire}
         malformed_token = jwt.encode(
             to_encode, get_settings().SECRET_KEY, algorithm=get_settings().ALGORITHM
         )

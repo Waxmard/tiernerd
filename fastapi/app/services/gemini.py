@@ -13,7 +13,7 @@ def _session() -> AuthorizedSession:
     credentials, _ = google.auth.default(
         scopes=["https://www.googleapis.com/auth/cloud-platform"]
     )
-    return AuthorizedSession(credentials)  # type: ignore[no-untyped-call]
+    return AuthorizedSession(credentials)
 
 
 def generate_text(system_prompt: str, prompt: str, temperature: float = 0) -> str:

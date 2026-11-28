@@ -37,7 +37,6 @@ DEV_USERS = [
 
 async def clear_database(session: AsyncSession) -> None:
     """Clear all data from the database."""
-    # Delete in order to respect foreign keys
     await session.execute(text("DELETE FROM items"))
     await session.execute(text("DELETE FROM lists"))
     await session.execute(text("DELETE FROM users"))

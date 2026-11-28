@@ -39,18 +39,24 @@ setup:
 	cd frontend && npm install
 	cd fastapi && uv sync --locked
 
-.PHONY: lint fix typecheck test ci line-limit feature-map
+.PHONY: lint fix typecheck test ci line-limit feature-map no-comments doc-budgets
 lint:      backend-lint frontend-lint
 fix:       backend-fix frontend-fix
 typecheck: backend-typecheck frontend-typecheck
 test:      backend-test frontend-unit scripts-test
-ci:        backend-ci frontend-lint frontend-typecheck frontend-unit scripts-test line-limit feature-map
+ci:        backend-ci frontend-lint frontend-typecheck frontend-unit scripts-test line-limit feature-map no-comments doc-budgets
 
 line-limit:
 	@bash scripts/check-line-limit.sh
 
 feature-map:
 	@node scripts/check-feature-map.mjs
+
+no-comments:
+	@python3 scripts/check-comments.py
+
+doc-budgets:
+	@bash scripts/check-doc-budgets.sh
 
 backend-%:
 	$(MAKE) -C fastapi $*

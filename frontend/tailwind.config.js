@@ -39,7 +39,6 @@ const fontFamilyUtilities = Object.fromEntries(
     ])
 );
 
-/** @type {import('tailwindcss').Config} */
 module.exports = {
   content: ['./App.tsx', './index.ts', './src/**/*.{ts,tsx}'],
   presets: [require('nativewind/preset')],
