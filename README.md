@@ -46,7 +46,7 @@ See [frontend/README.md](frontend/README.md) and [fastapi/README.md](fastapi/REA
 
 ## Ranking lists
 
-Choose **Ranked positions** or **Scores out of 10** when creating a list; scores are the default. Switch in **List options** at any time without changing the order.
+Choose **Ranked positions** or **Scores out of 10** when creating a list; ranked positions are the default. Switch in **List options** at any time without changing the order.
 
 To rank an item, choose the better item in each comparison. **Undo last answer** takes back your last choice. The rank saves when the comparisons finish; the first item in an empty list saves immediately.
 

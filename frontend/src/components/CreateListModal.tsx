@@ -53,7 +53,7 @@ export const CreateListContent = forwardRef<
   const { scheme } = useTheme();
   const [title, setTitle] = useState(initialTitle);
   const [description, setDescription] = useState('');
-  const [rankingMode, setRankingMode] = useState<ListRankingMode>('score');
+  const [rankingMode, setRankingMode] = useState<ListRankingMode>('rank');
   const [view, setView] = useState<CreateListView>('overview');
   const [isLoading, setIsLoading] = useState(false);
   const [fieldError, setFieldError] = useState<string | null>(null);
@@ -68,7 +68,7 @@ export const CreateListContent = forwardRef<
   const clearForm = useCallback(() => {
     setTitle('');
     setDescription('');
-    setRankingMode('score');
+    setRankingMode('rank');
     setView('overview');
     setFieldError(null);
   }, []);

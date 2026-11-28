@@ -1,9 +1,21 @@
 ---
 name: verify-tiernerd
-description: Use after any TierNerd frontend UI or behavior change, or for "verify", "smoke test", "show me a screenshot", or "audit the verify skill": launches the iOS app on a dedicated simulator against a throwaway backend, drives it with AXe, and captures evidence.
+description: Use once a TierNerd branch with UI or behavior changes is finished, or for "verify", "smoke test", "show me a screenshot", or "audit the verify skill": launches the iOS app on a dedicated simulator against a throwaway backend, drives it with AXe, and captures evidence.
 ---
 
 # Verify TierNerd on the simulator
+
+## When to run
+
+Once per branch, when the user says the branch is finished ("wrap up", "ready to merge") or asks to verify. Not after each change: `make verify-up` takes about 100 seconds, most of it Metro's first bundle.
+
+The coverage set is every feature file the branch changed:
+
+```bash
+git diff --name-only "$(git merge-base origin/main HEAD)" -- .agents/skills/verify-tiernerd/features
+```
+
+Drive all of them in one `make verify-up` session, then run `make verify-down`.
 
 ## Launch
 
@@ -46,7 +58,7 @@ Run `make verify-down` after the last drive and after every failed attempt. It s
 
 ## Feature map
 
-[features/README.md](features/README.md) indexes one file per feature area. The file matching a change defines its coverage set: drive its journeys and update it in the same change when behavior or labels move. `make feature-map` (also in `make ci` and the pre-commit hook) fails when a file is missing from the index or a `--label "…"` no longer exists in `frontend/src`.
+[features/README.md](features/README.md) indexes one file per feature area. Update the file matching a change in the same change when behavior or labels move; the files a branch changed are its coverage set (see When to run). `make feature-map` (also in `make ci` and the pre-commit hook) fails when a file is missing from the index or a `--label "…"` no longer exists in `frontend/src`.
 
 ## Upkeep
 

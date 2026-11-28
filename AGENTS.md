@@ -190,5 +190,5 @@ Module boundaries enforced by [tach](https://docs.gauge.sh/) (`fastapi/tach.toml
 - Do **not** run `npm run ios` or `npx expo start` — the user runs these in a separate terminal. `make verify-up` is the exception: it starts its own Metro on port 8082 and a throwaway backend, and `make verify-down` stops them. `make verify-build` and `make verify-ai-login` are the user's commands.
 - Do **not** run `make cloud-deploy` by hand unless asked — it always mutates shared cloud state. See [Cloud Dev Loop](#cloud-dev-loop-cloud-run--neon) for when `make ios` deploys.
 - Run `make test` and `make typecheck` (or `make ci`) after changing frontend behavior.
-- After changing UI or user-visible behavior, follow `.agents/skills/verify-tiernerd/SKILL.md`: drive the matching `features/*.md` file on the simulator, report the evidence paths and what was not driven, and update that feature file in the same change.
+- After changing UI or user-visible behavior, update the matching `.agents/skills/verify-tiernerd/features/*.md` file in the same change and report the UI as not driven. That skill says when to drive the simulator: once per branch.
 - Do **not** run `git commit`, `git add`, or `git push` — the user handles staging, committing, and pushing.
