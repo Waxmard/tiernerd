@@ -6,7 +6,7 @@ import type { ListSimple } from '../services/listsService';
 import { ListIdentityBadge } from './ImmersiveBoard';
 
 const formatDate = (date: Date) => {
-  const age = Math.floor((Date.now() - date.getTime()) / 86400000);
+  const age = Math.max(0, Math.floor((Date.now() - date.getTime()) / 86400000));
   if (age === 0) return 'today';
   if (age === 1) return 'yesterday';
   if (age < 7) return `${age} days ago`;
