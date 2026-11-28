@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.0](https://github.com/Waxmard/tiernerd/compare/v0.17.0...v0.18.0) (2026-11-28)
+
+
+### Features
+
+* keep sheet buttons above the keyboard ([#151](https://github.com/Waxmard/tiernerd/issues/151)) ([5fc9a06](https://github.com/Waxmard/tiernerd/commit/5fc9a062617e024c63791386a19434c80b04b2bf))
+
 ## [0.17.0](https://github.com/Waxmard/tiernerd/compare/v0.16.0...v0.17.0) (2026-11-20)
 
 
