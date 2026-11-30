@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/Waxmard/tiernerd/compare/v0.18.0...v0.19.0) (2026-11-30)
+
+
+### Features
+
+* sort Home lists by title, creation, or a manual order ([#153](https://github.com/Waxmard/tiernerd/issues/153)) ([73a76d6](https://github.com/Waxmard/tiernerd/commit/73a76d6eef2ae59116b6c371612cdced17d612c1))
+
 ## [0.18.0](https://github.com/Waxmard/tiernerd/compare/v0.17.0...v0.18.0) (2026-11-28)
 
 
