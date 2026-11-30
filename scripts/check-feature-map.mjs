@@ -16,10 +16,10 @@ export function checkFeatureMap({ readme, features, source }) {
     }
   }
   for (const [file, text] of Object.entries(features)) {
-    for (const [, label] of text.matchAll(/--label "([^"]+)"/g)) {
+    for (const [, label] of text.matchAll(/`aria\/([^`]+)`/g)) {
       if (!new RegExp(`["'\`>]\\s*${escapeRegExp(label)}\\s*["'\`<]`).test(source)) {
         errors.push(
-          `${file}: label "${label}" is not in frontend/src: update the feature file to the current label, or drive that control by agent ref`,
+          `${file}: label "${label}" is not in frontend/src: update the feature file to the current label, or drive that control from tab.observe()`,
         );
       }
     }

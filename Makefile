@@ -22,13 +22,10 @@ help:
 	@echo "  ios IOS_REUSE=1 - Install and launch the existing iOS build"
 	@echo "  testflight      - Upload to TestFlight (automatic build number; override IOS_BUILD_NUMBER)"
 	@echo ""
-	@echo "Simulator verification (scripts/verify.sh):"
-	@echo "  verify-build     - Build and install the dev client on the TierNerd Verify simulator (your terminal)"
+	@echo "Browser verification (scripts/verify.sh):"
 	@echo "  verify-ai-login  - Store Google credentials for AI suggestions (your terminal, once)"
-	@echo "  verify-up        - Start backend, Metro and the signed-in app on the simulator"
-	@echo "  verify-doctor    - Check that everything verify-up started is healthy"
-	@echo "  verify-reload    - Relaunch the app, keeping its storage"
-	@echo "  verify-down      - Stop everything verify-up started and shut the simulator down; keeps .verify/evidence"
+	@echo "  verify-up        - Start a throwaway backend and the web dev server; prints the URL"
+	@echo "  verify-down      - Stop everything verify-up started; keeps .verify/evidence"
 
 .PHONY: setup
 setup:

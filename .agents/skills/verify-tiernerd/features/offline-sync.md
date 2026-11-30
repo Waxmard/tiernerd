@@ -13,23 +13,23 @@ Changes are saved on the device first, queued in an outbox, and sent to the serv
 
 ## How to get to it (user POV)
 
-There is no screen for it. A user meets it by changing data while the server is unreachable, then using the app normally until it syncs. Device offline mode (airplane mode) is not reachable on the simulator; the server-unreachable path below covers the queue.
+There is no screen for it. A user meets it by changing data while the server is unreachable, then using the app normally until it syncs. Device offline mode is not driven; the server-unreachable path below covers the queue.
 
-## Driving it with AXe
+## Driving it in the browser
 
-Assume `source .verify/state.env` has run. "Capture" means `axe describe-ui --agent --view navigation --udid "$UDID"`, then `axe tap --agent --udid "$UDID" --snapshot-id <id> --ref <ref>` on the named element. Type with `axe type '<text>' --agent --focus --udid "$UDID" --snapshot-id <id> --ref <field ref>`. API reads hang while the backend is stopped, so read back only after `kill -CONT`.
+API reads hang while the backend is stopped, so read back only after `kill -CONT`.
 
 - Stop the server: `kill -STOP "$BACKEND_PID"` → the app keeps running on Home with no visible change.
-- Queue a list: `axe tap --label "Create" --wait-timeout 5 --udid "$UDID"`, `axe tap --label "New list" --wait-timeout 5 --udid "$UDID"`, capture, type `Queued A` into the Title field by ref, tap the sheet's `Create` button by ref → the button shows a spinner for up to 10 seconds, then the sheet becomes `Add item` (wait with `for i in $(seq 30); do axe describe-ui --udid "$UDID" | grep -qF "Add item" && break; done`).
-- `axe tap --label "Cancel" --wait-timeout 5 --udid "$UDID"` → the sheet closes and Home lists a row `Queued A, 0 items`, although the server never saw it.
-- Wait for the failure toast: `for i in $(seq 40); do axe describe-ui --udid "$UDID" | grep -qF "Unable to reach the server. Check your connection and try again." && break; done` → the toast shows (it comes from Home's background refresh), and Home still lists `Queued A, 0 items` with no `Couldn't load your lists` card.
-- Read the outbox from the app's storage: `jq 'with_entries(select(.key | startswith("outbox:v1:")))' "$(xcrun simctl get_app_container "$UDID" com.maxwellward.tiernerd data)/Library/Application Support/com.maxwellward.tiernerd/RCTAsyncLocalStorage_V1/manifest.json"` → one entry whose JSON text contains `"kind":"list.create"` and `Queued A`.
-- AI is not queued: `axe tap --label "Create" --wait-timeout 5 --udid "$UDID"`, `axe tap --label "Suggest list" --wait-timeout 5 --udid "$UDID"` → after up to 10 seconds the toast `Unable to reach the server. Check your connection and try again.` shows and no `Create New List` sheet opens.
-- Restore the server: `kill -CONT "$BACKEND_PID"`, then `make verify-reload` → the app relaunches on Home.
+- Queue a list: click `aria/Create`, click `aria/New list`, `tab.fill` the Title field with `Queued A`, click the sheet's `Create` button (by id from `tab.observe()`; Home behind it has one too) → the button shows a spinner for up to 10 seconds, then the sheet becomes `Add item` (`tab.waitForText('Add item')`).
+- Click `aria/Cancel` → the sheet closes and Home lists a row `Queued A, 0 items`, although the server never saw it.
+- `tab.waitForText('Unable to reach the server. Check your connection and try again.')` → the toast shows (it comes from Home's background refresh), and Home still lists `Queued A, 0 items` with no `Couldn't load your lists` card.
+- Read the outbox from the page's storage: `await tab.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([key]) => key.startsWith('outbox:v1:'))))` → one entry whose JSON text contains `"kind":"list.create"` and `Queued A`.
+- AI is not queued: click `aria/Create`, click `aria/Suggest list` → after up to 10 seconds the toast `Unable to reach the server. Check your connection and try again.` shows and no `Create New List` sheet opens.
+- Restore the server: `kill -CONT "$BACKEND_PID"`, then `tab.reload()` and wait for `My lists` → the page reloads on Home.
 - Flush proof: `for i in $(seq 30); do curl -s -H "Authorization: Bearer $(cat .verify/token)" "$API_URL/api/lists/" | grep -q "Queued A" && break; sleep 1; done; curl -s -H "Authorization: Bearer $(cat .verify/token)" "$API_URL/api/lists/" | jq '.[] | {title}'` → `Queued A` is returned by the server; Home still lists `Queued A, 0 items`; the outbox read above now shows the `outbox:v1:` value as `[]`.
 
 ## Gotchas
 
 - Rejected-op toasts (409, 422, 404) need the server to refuse a queued op; the baseline has no UI path to that, so report them as unreachable.
-- A stopped process does not act on `SIGTERM` until continued: always `kill -CONT "$BACKEND_PID"` before `make verify-down`, and do not run `make verify-doctor` while stopped.
-- Toasts disappear after 6 seconds; poll for the text right after the action.
+- A stopped process does not act on `SIGTERM` until continued: always `kill -CONT "$BACKEND_PID"` before `make verify-down`.
+- Toasts disappear after 6 seconds; wait for the text right after the action.

@@ -15,6 +15,7 @@ import {
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  Platform,
   Pressable,
   Text,
   TouchableOpacity,
@@ -220,6 +221,9 @@ const FLOATING_SHADOW = '0px 4px 12px 0px rgba(10, 24, 48, 0.28)';
 
 export function ListBottomFade({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
+  if (Platform.OS === 'web') {
+    return <View style={{ flex: 1, minHeight: 0 }}>{children}</View>;
+  }
   return (
     <MaskedView
       style={{ flex: 1, minHeight: 0 }}

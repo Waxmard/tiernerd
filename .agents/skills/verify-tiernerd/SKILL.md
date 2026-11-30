@@ -1,13 +1,15 @@
 ---
 name: verify-tiernerd
-description: Use once a TierNerd branch with UI or behavior changes is finished, or for "verify", "smoke test", "show me a screenshot", or "audit the verify skill": launches the iOS app on a dedicated simulator against a throwaway backend, drives it with AXe, and captures evidence.
+description: 'Use once a TierNerd branch with UI or behavior changes is finished, or for "verify", "smoke test", "show me a screenshot", or "audit the verify skill": starts a throwaway backend and the web build of the app, drives it in omp''s browser at iPhone size, and captures evidence.'
 ---
 
-# Verify TierNerd on the simulator
+# Verify TierNerd in the browser
+
+The app ships on iOS only. Its web build (`react-native-web`) exists only for this skill: it runs the same screens and logic as the iPhone app without Xcode.
 
 ## When to run
 
-Once per branch, when the user says the branch is finished ("wrap up", "ready to merge") or asks to verify. Not after each change: `make verify-up` takes about 100 seconds, most of it Metro's first bundle.
+Once per branch, when the user says the branch is finished ("wrap up", "ready to merge") or asks to verify. `make verify-up` takes about 5 seconds.
 
 The coverage set is every feature file the branch changed:
 
@@ -21,44 +23,65 @@ Drive all of them in one `make verify-up` session, then run `make verify-down`.
 
 Run `make verify-up` from the repo root. It starts:
 
-- the simulator `TierNerd Verify` (booted if needed);
-- a throwaway SQLite backend on `http://127.0.0.1:8099` (`.verify/db.sqlite`, log `.verify/backend.log`);
-- Metro on port 8082 (log `.verify/metro.log`), with the bundle pointed at that backend;
-- the dev client, signed in as `dev@tiernerd.com` (username `devuser`) with an empty library.
+- a throwaway SQLite backend on `http://127.0.0.1:8099` (`.verify/db.sqlite`, log `.verify/backend.log`) that accepts browser requests from the dev server's origin only;
+- Metro on `http://127.0.0.1:8082` (log `.verify/metro.log`), with the web bundle built and pointed at that backend.
 
-AI suggestions go through Vertex project `tiernerd-dev` with the same model as deployed dev, using the credentials from `make verify-ai-login`. To use another project or model: `AI_PROJECT=<project> AI_MODEL=<model> make verify-up`.
+It prints `URL=…` and `API_URL=…`; running it again while both are healthy prints them and exits. It writes `.verify/session.json` (a session for `dev@tiernerd.com`, username `devuser`) and `.verify/token` (a bearer token for read-backs). Other ports: `VERIFY_PORT`, `VERIFY_BACKEND_PORT`.
 
-Prerequisites the user runs in their own terminal (Homebrew and `xcodebuild` are sandbox-blocked in agent sessions):
+A fresh `up` starts from an empty database; `make verify-down && make verify-up` is the reset. The shared dev API and its database are never used.
 
-- `brew install cameroncooke/axe/axe`
-- `make verify-build`: installs the Debug dev client on the simulator. Needed once, and again after native dependency changes.
-- `make verify-ai-login`: once, choosing `maxward4@gmail.com`.
-
-Every `up` starts from an empty database and cleared app storage. One instance at a time: `up` refuses to start while `.verify/state.env` exists. The shared dev API and its database are never used.
-
-## Doctor
-
-Run `make verify-doctor` first whenever anything looks off, and again after any failed drive. Every line should read `ok`; `warn ai` means AI suggestions are unavailable (see `emoji-and-ai.md`).
+AI suggestions go through Vertex project `tiernerd-dev` with the same model as deployed dev, using the credentials from `make verify-ai-login`, which the user runs once in their own terminal, choosing `maxward4@gmail.com`. To use another project or model: `AI_PROJECT=<project> AI_MODEL=<model> make verify-up`.
 
 ## Drive
 
-```bash
-source .verify/state.env   # UDID, API_URL, METRO_URL, BACKEND_PID, METRO_PID
+```js
+const url = 'http://127.0.0.1:8082';
+const tab = await browser.open({ name: 'verify', app: 'own' });
+await tab.emulate({ device: 'iPhone 15' });
+await tab.setDialogs('dismiss');
 ```
 
-Then use AXe with `--udid "$UDID"`. Read `axe init --print` once and `axe <command> --help` for flags. Select by accessibility label; use coordinates only for a control with no label, and say so. Code edits arrive by Fast Refresh. `make verify-reload` forces a clean relaunch and keeps app storage, so it doubles as the persistence round-trip.
+- `app: 'own'` keeps the drive out of the user's Chrome.
+- Start from the signed-in baseline in [features/README.md](features/README.md).
+- Code edits arrive by hot reload. `tab.reload()` keeps storage, so it is the persistence round-trip.
+- Labelled controls are `` `aria/<label>` `` exactly as the feature file writes it. Dynamic or duplicated labels come from `tab.observe()`, then `tab.id(n)`.
+- Wait with `waitForText` or `waitForSelector`, never fixed sleeps.
+- Confirmations are browser confirm dialogs whose text is `<title>`, a blank line, then `<message>`. Keep the tab on `setDialogs('dismiss')` (dismiss is `Cancel`). To read the text, click from `tab.run`:
+  ```js
+  const text = await tab.run(async ({ page }) => {
+    const seen = new Promise((resolve) => page.once('dialog', (dialog) => resolve(dialog.message())));
+    await page.click('aria/Delete list');
+    return seen;
+  });
+  ```
+  To confirm (the destructive button), `await tab.setDialogs('accept')`, click, then `await tab.setDialogs('dismiss')` again.
+- Read-backs use `curl` with `.verify/token` after `source .verify/state.env`.
+
+## Not driven here
+
+The web build cannot show these. Report each one the change touches as not driven, with the iPhone steps that would check it, and never write app state by script to stand in for them:
+
+- Google sign-in;
+- the on-screen keyboard and anything positioned relative to it;
+- native alert appearance and button labels;
+- pull to refresh;
+- the photo picker (`My photo`);
+- VoiceOver actions;
+- safe-area insets;
+- haptics;
+- anything in `frontend/ios` or a native dependency.
 
 ## Evidence
 
-[features/README.md](features/README.md) holds the label convention and the proof and skip reporting rules. Evidence goes in `.verify/evidence/<YYYYMMDD-HHMMSS>-<feature>/`. The final report lists the feature files and sub-features driven, the evidence paths, and what was not verified.
+[features/README.md](features/README.md) holds the selector convention and the proof and skip reporting rules. Evidence goes in `.verify/evidence/<YYYYMMDD-HHMMSS>-<feature>/`. `tab.screenshot({ format: 'png' })` returns a temporary PNG path; copy it to `NN-<step>.png` there. The final report lists the feature files and sub-features driven, the evidence paths, and what was not verified.
 
 ## Cleanup
 
-Run `make verify-down` after the last drive and after every failed attempt. It stops only the processes `up` started, shuts the simulator down (also when nothing is up), and deletes the database and token. Logs stay in `.verify/` until the next `up` overwrites them, and `.verify/evidence/` survives; confirm it exists after teardown.
+Close the tab (`browser.close({ name: 'verify' })`), then run `make verify-down` after the last drive and after every failed attempt. It stops only the two servers `up` started and deletes the database, session and token. Logs stay in `.verify/` until the next `up` overwrites them, and `.verify/evidence/` survives; confirm it exists after teardown.
 
 ## Feature map
 
-[features/README.md](features/README.md) indexes one file per feature area. Update the file matching a change in the same change when behavior or labels move; the files a branch changed are its coverage set (see When to run). `make feature-map` (also in `make ci` and the pre-commit hook) fails when a file is missing from the index or a `--label "…"` no longer exists in `frontend/src`.
+[features/README.md](features/README.md) indexes one file per feature area. Update the file matching a change in the same change when behavior or labels move; the files a branch changed are its coverage set (see When to run). `make feature-map` (also in `make ci` and the pre-commit hook) fails when a file is missing from the index or an `` `aria/…` `` label no longer exists in `frontend/src`.
 
 ## Upkeep
 
@@ -74,10 +97,12 @@ Report the outcome as one of `clean`, `changed`, or `blocked`, with the evidence
 
 ## Gotchas
 
-- The first `axe describe-ui` right after a cold boot can fail with `Timed out creating the simulator remote automation session`. Run it again; `make verify-up` already polls through this.
-- On a fresh simulator, the first time the keyboard opens, iOS covers it with "Speed up your typing by sliding your finger across the letters to compose a word." Dismiss it once with `axe tap --label "Continue" --wait-timeout 5 --udid "$UDID"`.
-- The capture an agent tap returns right after a navigation or a sheet opening can be mid-transition (controls listed as `pinchWithin|other`, or the previous screen). If the control you need is missing or has no `tap` action, run `describe-ui` again before acting.
-- Sheets keep the screen behind them in the accessibility tree, and the ranking choices never advertise `tap`; [features/README.md](features/README.md) says how to tap both.
-- If no on-screen keyboard appears when a field is focused (any `axe type` call, even from an earlier session, flips iOS into hardware-keyboard mode), run `xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences HardwareKeyboardLastSeen -bool false` and the same for `AutomaticMinimizationEnabled`, then focus the field again by tapping. Rebooting the simulator does not reset it.
-- Back-to-back `axe swipe` calls can close the on-screen keyboard. Pause about a second between swipes while the keyboard must stay up.
-- `describe-ui --agent --view navigation` lists at most 64 rows, so in a long emoji grid the keyboard keys and `Clear Search emoji` can be missing. Use `axe tap --label`, or read frames from plain `describe-ui`.
+- A confirm raised by a click on a tab with no dialog policy wedges the tab: every later call fails with `Operation aborted`, including `handleDialog`. Close the tab and open a new one. Setting `setDialogs('dismiss')` right after `open` avoids it.
+- A dev warning banner that covers a control is closed with its own close button, not suppressed in app code.
+- The console's `<button> cannot contain a nested <button>` error on Home comes from the list card's emoji button inside the card button; it is a dev warning, not a failure.
+- An idle tab can freeze ("frozen and could not be resumed"). Close it, open a new one and re-run the seed; server data is untouched.
+- `waitForText` matches visible text only. A label that exists only as an accessibility label (`Back`, `List options`) needs `waitForSelector('aria/…')`.
+- `tab.reload()` can reopen the last screen instead of Home (navigation state is stored per user), so wait for the screen the bullet expects.
+- Sheets fade in and out, so a text wait can resolve mid-fade. Before a screenshot of the screen behind a sheet, wait until the sheet's text is gone.
+- Radios do not expose their checked state on web (`tab.observe()` reports every one unchecked). Read the choice from a screenshot or the API.
+- AI fills a new list's or item's emoji a moment after it is created, so `List emoji:` and `Change emoji for …` buttons can appear late.
