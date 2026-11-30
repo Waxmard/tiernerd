@@ -37,6 +37,5 @@ Sign-in gate, session restore, the Profile screen (appearance, workspace backgro
 
 - Appearance and background choices are device-local (no API call), so the proof is the ✓ plus the `tab.reload()` round-trip, not an API read-back.
 - The gate cannot be left by signing in on the web build; the only way back to Home is the seed snippet.
-- A reload reopens the last screen (navigation state is stored per user): after `tab.reload()` on Profile or an open list, wait for that screen's text, not `My lists`.
 - The web slider is a `div` whose observed `value` stays at its first reading; judge it by the screenshot and the stored `backgroundOpacity`.
 - `Sign out` leaves the appearance and background choices in storage; the seed's `localStorage.clear()` resets them.
