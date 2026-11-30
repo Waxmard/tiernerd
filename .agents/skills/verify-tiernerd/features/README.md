@@ -36,7 +36,7 @@ A journey that needs more than this (a list, items, a ranking mode) says how to 
 
 ## Selector convention
 
-- `` `aria/<label>` `` is written only for a label that appears verbatim in `frontend/src` as a whole string literal or JSX text. `make feature-map` (also in `make ci` and the pre-commit hook) fails when an `` `aria/…` `` label is not in the source or a feature file is missing from the index below.
+- `` `aria/<label>` `` is written only for a label that appears verbatim in `frontend/src` as a whole string literal or JSX text. `make feature-map` (also in `make ci` and the pre-commit hook) fails when an `` `aria/…` `` label is not in the source, a feature file is missing from the index below, or a source file is missing from the Source map.
 - Dynamic labels (list cards `<title>, <N> items`, item rows `<name>, rank <N>, <X> out of 10`, ranking choices, `Change emoji for <name>`), labels that appear more than once on one screen, and confirm dialogs are never written as `` `aria/…` ``. Describe them in words and drive them from `tab.observe()` and the dialog steps in `../SKILL.md`.
 - A sheet keeps the screen behind it in the page, so a sheet button that shares a label with a control behind it (`Create` on Home) is clicked by id from `tab.observe()`.
 - Type with `tab.fill` on the field.
@@ -44,7 +44,7 @@ A journey that needs more than this (a list, items, a ranking mode) says how to 
 
 ## Full sweep order
 
-Run the index top to bottom after a fresh `make verify-up`. `account.md` ends with `Sign out`: re-run the seed before the next file (no restart needed). `lists-home.md` runs second and relies on the still-empty library. Each later file creates the lists it needs through the UI under its own names.
+The full sweep runs only when the user asks; a normal drive is scoped by the Source map (see ../SKILL.md). Run the index top to bottom after a fresh `make verify-up`. `account.md` ends with `Sign out`: re-run the seed before the next file (no restart needed). `lists-home.md` runs second and relies on the still-empty library. Each later file creates the lists it needs through the UI under its own names.
 
 ## Index
 
@@ -55,6 +55,26 @@ Run the index top to bottom after a fresh `make verify-up`. `account.md` ends wi
 - [item-detail](item-detail.md): item details, edit, manual score, re-rank, delete item
 - [emoji-and-ai](emoji-and-ai.md): emoji picker for lists and items, suggest list, suggest next, bulk emoji fill
 - [offline-sync](offline-sync.md): outbox queueing and flush, offline-disabled actions, error toasts
+
+## Source map
+
+Which feature file to drive for a changed source file. Paths are relative to `frontend/src/`. Each line names at most two feature files, the most direct first. `make feature-map` fails when a `.tsx` file under `frontend/src/`, or a `use*.ts` hook in its `components/` folder, is not named here, or when a path named here no longer exists.
+
+- `screens/LoginScreen.tsx`, `screens/ProfileScreen.tsx`, `providers/AuthContext.tsx`, `providers/ThemeProvider.tsx`, `components/SceneBackdrop.tsx`, `components/WorkspacePhotoBackdrop.tsx` → [account](account.md)
+- `navigation/AppNavigator.tsx` → [account](account.md), [lists-home](lists-home.md)
+- `components/HomeListCard.tsx` → [lists-home](lists-home.md)
+- `screens/HomeScreen.tsx`, `components/CreateListModal.tsx` → [lists-home](lists-home.md), [emoji-and-ai](emoji-and-ai.md)
+- `components/ImmersiveBoard.tsx`, `design-system/components/ChoiceSelector.tsx` → [lists-home](lists-home.md), [list-detail](list-detail.md)
+- `design-system/components/BaseModalContent.tsx`, `design-system/components/SheetModal.tsx`, `design-system/components/Input.tsx`, `design-system/components/Button.tsx` → [lists-home](lists-home.md), [add-and-rank](add-and-rank.md)
+- `components/ListDetailHeader.tsx`, `components/useListDetailData.ts`, `components/useListViewRestore.ts` → [list-detail](list-detail.md)
+- `components/ListRankingOptions.tsx` → [list-detail](list-detail.md), [lists-home](lists-home.md)
+- `screens/ListDetailScreen.tsx` → [list-detail](list-detail.md), [add-and-rank](add-and-rank.md)
+- `components/AddItemContent.tsx`, `components/RankingContent.tsx`, `components/ListDetailWorkspaceHost.tsx`, `components/ListDetailItemRow.tsx`, `components/useItemWorkspace.ts` → [add-and-rank](add-and-rank.md), [item-detail](item-detail.md)
+- `components/ItemDetailContent.tsx` → [item-detail](item-detail.md)
+- `components/EmojiPicker.tsx`, `components/useItemEmojiFill.ts` → [emoji-and-ai](emoji-and-ai.md)
+- `design-system/components/Emoji.tsx` → [emoji-and-ai](emoji-and-ai.md), [lists-home](lists-home.md)
+- `providers/SyncProvider.tsx` → [offline-sync](offline-sync.md)
+- `providers/NotificationProvider.tsx` → [offline-sync](offline-sync.md), [emoji-and-ai](emoji-and-ai.md)
 
 ## Entry contract
 

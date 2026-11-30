@@ -1,6 +1,6 @@
 ---
 name: verify-tiernerd
-description: 'Use once a TierNerd branch with UI or behavior changes is finished, or for "verify", "smoke test", "show me a screenshot", or "audit the verify skill": starts a throwaway backend and the web build of the app, drives it in omp''s browser at iPhone size, and captures evidence.'
+description: 'Use once after the last edit of a task that changed a TierNerd UI source file (a .tsx file under frontend/src or a use*.ts hook in frontend/src/components), or for "verify", "smoke test", "show me a screenshot", or "audit the verify skill": starts a throwaway backend and the web build of the app, drives the scoped feature journeys in omp''s browser at iPhone size, and captures evidence.'
 ---
 
 # Verify TierNerd in the browser
@@ -9,15 +9,20 @@ The app ships on iOS only. Its web build (`react-native-web`) exists only for th
 
 ## When to run
 
-Once per branch, when the user says the branch is finished ("wrap up", "ready to merge") or asks to verify. `make verify-up` takes about 5 seconds.
+Once per task, after the last edit and after the task's checks pass (`make test` and `make typecheck`, or `make ci`), when the task changed a file named in the Source map in [features/README.md](features/README.md). Never after each edit. `make verify-up` takes about 5 seconds. Tasks that changed only other files (`services/`, `utils/`, `config/`, `fastapi/`, scripts, tests, docs) skip it, as do minor styling tweaks and single-line fixes.
 
-The coverage set is every feature file the branch changed:
+Scope of that run:
 
-```bash
-git diff --name-only "$(git merge-base origin/main HEAD)" -- .agents/skills/verify-tiernerd/features
-```
+1. Look up each file the task changed in the Source map.
+2. Drive at most two feature files: the ones the most changed files map to, ties broken by Index order.
+3. In each, drive only the drive bullets for the controls the task changed, plus the earlier bullets that create the state they need (a list, items, a ranking mode).
+4. Report every other mapped feature file, every skipped bullet, and every `(needs iPhone)` sub-feature the task touched as not driven.
 
-Drive all of them in one `make verify-up` session, then run `make verify-down`.
+Drive both files in one `make verify-up` session, then run `make verify-down`.
+
+When a drive bullet fails, read the source for that control before changing anything. If the app does what the task intended and the bullet is out of date, fix the bullet and drive it once more. If the app is wrong, fix the app, rerun the task's checks, and drive that bullet once more. If it still fails, stop, run `make verify-down`, and report the failure with its evidence path.
+
+The full sweep (every feature file, in Index order) runs only when the user asks, normally at the end of a branch.
 
 ## Launch
 
@@ -81,13 +86,13 @@ Close the tab (`browser.close({ name: 'verify' })`), then run `make verify-down`
 
 ## Feature map
 
-[features/README.md](features/README.md) indexes one file per feature area. Update the file matching a change in the same change when behavior or labels move; the files a branch changed are its coverage set (see When to run). `make feature-map` (also in `make ci` and the pre-commit hook) fails when a file is missing from the index or an `` `aria/…` `` label no longer exists in `frontend/src`.
+[features/README.md](features/README.md) indexes one file per feature area. Its Source map says which feature file a changed source file is driven with (see When to run). Update the feature file matching a change in the same change when behavior or labels move. `make feature-map` (also in `make ci` and the pre-commit hook) fails when a file is missing from the index, a `.tsx` file under `frontend/src` or a `use*.ts` hook in `frontend/src/components` is missing from the Source map, or an `` `aria/…` `` label no longer exists in `frontend/src`.
 
 ## Upkeep
 
 Triggered by "audit the verify skill".
 
-1. Fix the index: every feature file listed, every link resolves (`make feature-map`).
+1. Fix the index and the Source map: every feature file listed, every link resolves, every source file mapped (`make feature-map`).
 2. For each feature file, read the source it names and fix drift in sub-features, paths, and labels.
 3. Drive every feature once live with the proof bar in [features/README.md](features/README.md).
 4. Edit only this skill directory and `scripts/verify.sh`, never product code.
