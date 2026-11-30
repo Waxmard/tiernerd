@@ -17,7 +17,7 @@ There is no screen for it. A user meets it by changing data while the server is 
 
 ## Driving it in the browser
 
-API reads hang while the backend is stopped, so read back only after `kill -CONT`.
+`source .verify/state.env` gives `$BACKEND_PID` and `$API_URL`. API reads hang while the backend is stopped, so read back only after `kill -CONT`.
 
 - Stop the server: `kill -STOP "$BACKEND_PID"` → the app keeps running on Home with no visible change.
 - Queue a list: click `aria/Create`, click `aria/New list`, `tab.fill` the Title field with `Queued A`, click the sheet's `Create` button (by id from `tab.observe()`; Home behind it has one too) → the button shows a spinner for up to 10 seconds, then the sheet becomes `Add item` (`tab.waitForText('Add item')`).
