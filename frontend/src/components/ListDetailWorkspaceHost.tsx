@@ -102,6 +102,11 @@ export const ListDetailWorkspaceHost: React.FC<
           scoreBounds={scoreEdit?.bounds}
           focusField={workspace.focusField}
           listTitle={listTitle}
+          onWishlist={
+            workspace.mode === 'add'
+              ? () => void workspace.submitWish()
+              : undefined
+          }
           editActions={
             workspace.mode === 'edit' && workspace.item
               ? {

@@ -35,6 +35,7 @@ export interface AddItemContentProps {
   scoreBounds?: ManualRatingBounds;
   focusField?: ItemFormField | null;
   listTitle?: string;
+  onWishlist?: () => void;
   editActions?: {
     onRank: () => void;
     onDetails: () => void;
@@ -61,6 +62,7 @@ export function AddItemContent({
   focusField = 'name',
   listTitle,
   editActions,
+  onWishlist,
 }: AddItemContentProps) {
   const nameRef = useRef<TextInputInstance>(null);
   const scoreRef = useRef<TextInputInstance>(null);
@@ -189,6 +191,16 @@ export function AddItemContent({
             style={MULTILINE_INPUT_STYLE}
           />
         </View>
+        {!isEdit && onWishlist ? (
+          <Button
+            title="Add to wishlist"
+            variant="secondary"
+            onPress={onWishlist}
+            disabled={isBusy}
+            fullWidth
+            icon={<Emoji symbol="🔖" size={18} />}
+          />
+        ) : null}
         {isEdit && editActions ? (
           <View className="gap-2">
             <Button

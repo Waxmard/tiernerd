@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Item } from './itemsService.ts';
+import type { Item, Wish } from './itemsService.ts';
 import {
   listItemsCacheKey,
   listsCacheKey,
+  listWishesCacheKey,
   parseCachedListItems,
   parseCachedLists,
 } from './listsCache.ts';
@@ -14,6 +15,7 @@ import {
   reconcileListItems,
   reconcileListMetadata,
   reconcileLists,
+  reconcileWishes,
 } from './localLibrary.ts';
 import type { SyncOp } from './syncQueue.ts';
 
@@ -83,6 +85,23 @@ const readItems = async (storage: ReturnType<typeof memoryStorage>) =>
 const readSummary = async (storage: ReturnType<typeof memoryStorage>) =>
   parseCachedLists(await storage.getItem(listsCacheKey(USER)))?.[0] ?? null;
 
+const wish = (wishId: string, name = wishId): Wish => ({
+  wish_id: wishId,
+  list_id: LIST,
+  name,
+  description: null,
+  icon: null,
+  created_at: '2026-01-01T00:00:00.000Z',
+});
+
+const wishCreateOp = (opId: string, entry: Wish, listId = LIST): SyncOp => ({
+  id: opId,
+  createdAt: '2026-01-02T00:00:00.000Z',
+  kind: 'wish.create',
+  listId,
+  wish: entry,
+});
+
 test('creating a list seeds its item cache and summary', async () => {
   const storage = memoryStorage();
   const library = createLocalLibrary(storage);
@@ -112,15 +131,17 @@ test('updating a list merges metadata and keeps the item count', async () => {
   assert.equal(summary?.updated_at, '2026-02-01T00:00:00.000Z');
 });
 
-test('deleting a list removes its summary and items', async () => {
+test('deleting a list removes its summary, items, and wishes', async () => {
   const storage = memoryStorage();
   const library = createLocalLibrary(storage);
   await seed(storage, [item('a', 'a0', 10)]);
+  await library.applyLocalWishCreate(USER, wish('w', 'Dune'));
 
   await library.applyLocalListDelete(USER, LIST);
 
   assert.equal(await readSummary(storage), null);
   assert.equal(storage.map.has(listItemsCacheKey(USER, LIST)), false);
+  assert.equal(storage.map.has(listWishesCacheKey(USER, LIST)), false);
 });
 
 test('creating an item inserts at the index, rescoring the list, and bumps the count', async () => {
@@ -688,4 +709,44 @@ test('applyLocalListOrder rewrites the cached positions', async () => {
       ['b', 0],
     ]
   );
+});
+
+test('wish creates are newest first, replace the same id, and deletes remove them', async () => {
+  const library = createLocalLibrary(memoryStorage());
+
+  await library.applyLocalWishCreate(USER, wish('a', 'Dune'));
+  await library.applyLocalWishCreate(USER, wish('b', 'Tenet'));
+  await library.applyLocalWishCreate(USER, wish('a', 'Dune'));
+  assert.deepEqual(
+    (await library.readWishes(USER, LIST)).map((entry) => entry.wish_id),
+    ['a', 'b']
+  );
+
+  await library.applyLocalWishDelete(USER, LIST, 'a');
+  assert.deepEqual(
+    (await library.readWishes(USER, LIST)).map((entry) => entry.wish_id),
+    ['b']
+  );
+});
+
+test('reconcileWishes prepends pending creates, skips names the server has, and applies pending deletes', () => {
+  const server = [wish('s1', 'Dune'), wish('s2', 'Tenet')];
+  const ops: SyncOp[] = [
+    wishCreateOp('op-1', wish('p1', 'Arrival')),
+    wishCreateOp('op-2', wish('p2', ' dune ')),
+    wishCreateOp('op-3', wish('p3', 'Other'), 'list-2'),
+    {
+      id: 'op-4',
+      createdAt: '2026-01-02T00:00:00.000Z',
+      kind: 'wish.delete',
+      listId: LIST,
+      wishId: 's2',
+    },
+  ];
+
+  assert.deepEqual(
+    reconcileWishes(LIST, server, ops).map((entry) => entry.name),
+    ['Arrival', 'Dune']
+  );
+  assert.deepEqual(reconcileWishes(LIST, server, []), server);
 });

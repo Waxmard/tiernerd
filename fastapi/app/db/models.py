@@ -89,6 +89,7 @@ class List(Base):
     items: Mapped[list[Item]] = relationship(
         "Item", back_populates="list", cascade="all, delete-orphan"
     )
+    wishes: Mapped[list[Wish]] = relationship("Wish", cascade="all, delete-orphan")
 
 
 class Item(Base):
@@ -121,6 +122,26 @@ class Item(Base):
         return display_name
 
 
+class Wish(Base):
+    __tablename__ = "wishes"
+
+    wish_id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    list_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("lists.list_id"))
+    name: Mapped[str] = mapped_column(String(100))
+    name_key: Mapped[str] = mapped_column(String(300), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    icon: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    created_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    @validates("name")
+    def normalize_name(self, _key: str, value: str) -> str:
+        display_name = value.strip()
+        self.name_key = display_name.casefold()
+        return display_name
+
+
 Index(
     "ix_items_list_position",
     Item.list_id,
@@ -131,3 +152,5 @@ Index(
 )
 
 Index("ix_items_list_name_key", Item.list_id, Item.name_key, unique=True)
+
+Index("ix_wishes_list_name_key", Wish.list_id, Wish.name_key, unique=True)

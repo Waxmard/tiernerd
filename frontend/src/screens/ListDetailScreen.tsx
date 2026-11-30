@@ -16,6 +16,7 @@ import {
   ListBottomFade,
   useScrolledPast,
 } from '../components/ImmersiveBoard';
+import type { ItemFormDraft } from '../components/itemWorkspaceTypes';
 import { ListNavBar, ListTitleBlock } from '../components/ListDetailHeader';
 import {
   ListDetailItemRow,
@@ -27,6 +28,8 @@ import { useItemEmojiFill } from '../components/useItemEmojiFill';
 import { useItemWorkspace } from '../components/useItemWorkspace';
 import { useListDetailData } from '../components/useListDetailData';
 import { useListViewRestore } from '../components/useListViewRestore';
+import { useWishlist } from '../components/useWishlist';
+import { WishlistSection } from '../components/WishlistSection';
 import type { RootStackScreenProps } from '../navigation/types';
 import { useAuth } from '../providers/AuthContext';
 import { useNotify } from '../providers/NotificationProvider';
@@ -201,6 +204,12 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
     [view, refreshAfterMutation, screenIdentity, autoFill]
   );
 
+  const { wishes, saveWish, removeWish } = useWishlist({
+    userId,
+    token,
+    listId,
+    items,
+  });
   const workspace = useItemWorkspace({
     userId,
     listId,
@@ -209,6 +218,7 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
     items,
     onItemsChanged: handleWorkspaceItemsChanged,
     suggestIcon,
+    saveWish,
   });
   const sheetOpen = workspace.mode !== 'closed' || detailsOpen;
   useEffect(() => {
@@ -218,7 +228,7 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
     if (scrollOnLandRef.current) view.scrollToItem(itemId, true);
     scrollOnLandRef.current = false;
   }, [sheetOpen, view]);
-  const { openAdd, setForm, submitMetadata } = workspace;
+  const { openAdd } = workspace;
   const workspaceBusyRef = useRef(workspace.isBusy);
   workspaceBusyRef.current = workspace.isBusy;
   const workspaceModeRef = useRef(workspace.mode);
@@ -359,22 +369,25 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
       setDismissedDetailsItemId(null);
     }
   };
-  const handleAddPress = useCallback(async () => {
-    const identity = screenIdentity;
-    if (deletingListInFlightRef.current || !canMutateFor(identity))
-      return false;
-    view.clearRestoredSelection();
-    if (
-      !(await requestCloseForSwitch()) ||
-      deletingListInFlightRef.current ||
-      !canMutateFor(identity)
-    )
-      return false;
-    setSelectedItemId(null);
-    setDismissedDetailsItemId(null);
-    openAdd();
-    return true;
-  }, [canMutateFor, view, requestCloseForSwitch, screenIdentity, openAdd]);
+  const handleAddPress = useCallback(
+    async (initial?: Partial<ItemFormDraft>) => {
+      const identity = screenIdentity;
+      if (deletingListInFlightRef.current || !canMutateFor(identity))
+        return false;
+      view.clearRestoredSelection();
+      if (
+        !(await requestCloseForSwitch()) ||
+        deletingListInFlightRef.current ||
+        !canMutateFor(identity)
+      )
+        return false;
+      setSelectedItemId(null);
+      setDismissedDetailsItemId(null);
+      openAdd(initial);
+      return true;
+    },
+    [canMutateFor, view, requestCloseForSwitch, screenIdentity, openAdd]
+  );
   const handleSuggestPress = useCallback(async () => {
     const identity = screenIdentity;
     if (!token || !canMutateFor(identity)) return;
@@ -394,9 +407,7 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
       suggestedNamesRef.current = [...suggestedNamesRef.current, name].slice(
         -50
       );
-      if (!(await handleAddPress())) return;
-      setForm({ name });
-      if (items.length > 0) await submitMetadata();
+      await handleAddPress({ name });
     } catch (err) {
       if (identityRef.current === identity)
         notify(
@@ -406,17 +417,7 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
     } finally {
       setIsSuggesting(false);
     }
-  }, [
-    canMutateFor,
-    handleAddPress,
-    items.length,
-    listId,
-    notify,
-    screenIdentity,
-    setForm,
-    submitMetadata,
-    token,
-  ]);
+  }, [canMutateFor, handleAddPress, listId, notify, screenIdentity, token]);
   const handleWorkspaceContentClose = useCallback(() => {
     if (
       deletingListInFlightRef.current ||
@@ -635,6 +636,22 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
           keyExtractor={(item) => item.item_id}
           ListHeaderComponent={titleBlock}
           ListEmptyComponent={listEmpty}
+          ListFooterComponent={
+            <WishlistSection
+              wishes={wishes}
+              disabled={
+                !canMutate || workspace.isBusy || workspace.mode !== 'closed'
+              }
+              onRank={(wish) =>
+                void handleAddPress({
+                  name: wish.name,
+                  description: wish.description ?? '',
+                  icon: wish.icon,
+                })
+              }
+              onRemove={(wish) => void removeWish(wish)}
+            />
+          }
           contentContainerStyle={{
             paddingBottom:
               16 + FLOATING_ACTIONS_CLEARANCE + safeAreaInsets.bottom,

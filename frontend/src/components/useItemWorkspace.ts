@@ -55,6 +55,18 @@ const RANKING_SAVE_ERROR = 'Unable to save this ranking.';
 const DUPLICATE_NAME_ERROR =
   'An item with this name already exists in this list.';
 
+function nameError(
+  name: string,
+  items: Item[],
+  excludeId?: string
+): string | null {
+  if (!name) return 'Name is required';
+  if (Array.from(name).length > MAX_NAME_LENGTH)
+    return `Name must be ${MAX_NAME_LENGTH} characters or less`;
+  if (duplicateItemName(items, name, excludeId)) return DUPLICATE_NAME_ERROR;
+  return null;
+}
+
 export function useItemWorkspace({
   userId,
   listId,
@@ -63,6 +75,7 @@ export function useItemWorkspace({
   items,
   onItemsChanged,
   suggestIcon,
+  saveWish,
   onClosed,
 }: UseItemWorkspaceOptions): ItemWorkspace {
   const { mutate } = useSync();
@@ -85,6 +98,7 @@ export function useItemWorkspace({
     items,
     onItemsChanged,
     suggestIcon,
+    saveWish,
     onClosed,
   });
   optionsRef.current = {
@@ -95,6 +109,7 @@ export function useItemWorkspace({
     items,
     onItemsChanged,
     suggestIcon,
+    saveWish,
     onClosed,
   };
 
@@ -153,15 +168,15 @@ export function useItemWorkspace({
     [mutate]
   );
 
-  const openAdd = useCallback(() => {
-    if (busyRef.current) return;
-    initialFormRef.current = { ...EMPTY_FORM };
-    replaceWorkspace({
-      ...EMPTY_WORKSPACE,
-      mode: 'add',
-      form: { ...EMPTY_FORM },
-    });
-  }, [replaceWorkspace]);
+  const openAdd = useCallback(
+    (initial?: Partial<ItemFormDraft>) => {
+      if (busyRef.current) return;
+      const form = { ...EMPTY_FORM, ...initial };
+      initialFormRef.current = form;
+      replaceWorkspace({ ...EMPTY_WORKSPACE, mode: 'add', form });
+    },
+    [replaceWorkspace]
+  );
 
   const openEdit = useCallback(
     (item: Item, focusField: ItemFormField | null = 'name') => {
@@ -375,18 +390,13 @@ export function useItemWorkspace({
     const { userId: activeUserId, listId: activeListId } = optionsRef.current;
     if (current.mode !== 'add' && current.mode !== 'edit') return;
     const name = current.form.name.trim();
-    const fieldErrors: ItemWorkspaceState['fieldErrors'] = {};
-    if (!name) fieldErrors.name = 'Name is required';
-    else if (Array.from(name).length > MAX_NAME_LENGTH)
-      fieldErrors.name = `Name must be ${MAX_NAME_LENGTH} characters or less`;
-    if (Object.keys(fieldErrors).length) {
-      updateWorkspace({ fieldErrors });
-      return;
-    }
-    if (
-      duplicateItemName(optionsRef.current.items, name, current.item?.item_id)
-    ) {
-      updateWorkspace({ fieldErrors: { name: DUPLICATE_NAME_ERROR } });
+    const error = nameError(
+      name,
+      optionsRef.current.items,
+      current.item?.item_id
+    );
+    if (error) {
+      updateWorkspace({ fieldErrors: { name: error } });
       return;
     }
     if (!activeUserId) {
@@ -528,6 +538,25 @@ export function useItemWorkspace({
     setBusy,
     updateWorkspace,
   ]);
+
+  const submitWish = useCallback(async () => {
+    const current = workspaceRef.current;
+    const { saveWish: save, items: ranked } = optionsRef.current;
+    if (current.mode !== 'add' || !save) return;
+    const error = nameError(current.form.name.trim(), ranked);
+    if (error) {
+      updateWorkspace({ fieldErrors: { name: error } });
+      return;
+    }
+    if (!beginBusy()) return;
+    try {
+      const failure = await save(current.form);
+      if (failure) updateWorkspace({ fieldErrors: { name: failure } });
+      else closeWorkspace();
+    } finally {
+      setBusy(false);
+    }
+  }, [beginBusy, closeWorkspace, setBusy, updateWorkspace]);
 
   const saveIcon = useCallback(
     async (item: Item, icon: string | null): Promise<boolean> => {
@@ -715,6 +744,7 @@ export function useItemWorkspace({
     openEdit,
     setForm,
     submitMetadata,
+    submitWish,
     startRanking,
     answer,
     undo,

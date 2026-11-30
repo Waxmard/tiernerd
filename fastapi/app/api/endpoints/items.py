@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.constants import ITEM_NAME_ALREADY_EXISTS_ERROR, ITEM_NOT_FOUND_ERROR
-from app.crud import item as item_crud, list as list_crud
+from app.crud import item as item_crud, list as list_crud, wish as wish_crud
 from app.db.database import get_db
 from app.db.models import Item as ItemModel
 from app.schemas.item import Item, ItemCreate, ItemUpdate
@@ -64,6 +64,7 @@ async def create_item(
             status_code=status.HTTP_409_CONFLICT,
             detail=ITEM_NAME_ALREADY_EXISTS_ERROR,
         )
+    await wish_crud.delete_by_name_key(db, list_obj.list_id, name_key)
 
     now = datetime.now(UTC)
     item_obj = ItemModel(

@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ApiError, getApiErrorMessage, isNetworkError } from './apiError.ts';
+import type { Wish } from './itemsService.ts';
 import type { ListSort } from './listSort.ts';
 import type { ListCreatePayload, ListMetadataPatch } from './listsService.ts';
 
@@ -55,6 +56,20 @@ export type SyncOp =
       listId: string;
       itemId: string;
       gap: number;
+    }
+  | {
+      id: string;
+      createdAt: string;
+      kind: 'wish.create';
+      listId: string;
+      wish: Wish;
+    }
+  | {
+      id: string;
+      createdAt: string;
+      kind: 'wish.delete';
+      listId: string;
+      wishId: string;
     }
   | { id: string; createdAt: string; kind: 'lists.reorder'; listIds: string[] }
   | {
@@ -257,6 +272,17 @@ export function compact(ops: SyncOp[]): SyncOp[] {
       result.length = 0;
       result.push(...kept, op);
       continue;
+    }
+
+    if (op.kind === 'wish.delete') {
+      const createIndex = result.findIndex(
+        (entry) =>
+          entry.kind === 'wish.create' && entry.wish.wish_id === op.wishId
+      );
+      if (createIndex !== -1) {
+        result.splice(createIndex, 1);
+        continue;
+      }
     }
 
     result.push(op);

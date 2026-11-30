@@ -13,7 +13,7 @@ from app.core.constants import (
     AI_UNAVAILABLE_ERROR,
     LIST_NOT_FOUND_ERROR,
 )
-from app.crud import item as item_crud, list as list_crud
+from app.crud import item as item_crud, list as list_crud, wish as wish_crud
 from app.db.database import get_db
 from app.schemas.ai import (
     EmojiFillResult,
@@ -27,6 +27,7 @@ from app.schemas.user import User
 from app.services.auth import get_current_user
 from app.services.emoji_suggestion import suggest_emojis
 from app.services.item_suggestion import suggest_next_item, suggest_next_list
+from app.services.list_service import get_items_best_first
 from app.settings import get_settings
 
 
@@ -160,13 +161,19 @@ async def suggest_next_list_item(
         )
     title = list_obj.title.strip()
     description = (list_obj.description or "")[:500].strip()
-    existing = [
-        item.name for item in await item_crud.get_by_list_id(db, list_id)
+    ranked = [
+        item.name
+        for item in get_items_best_first(await item_crud.get_by_list_id(db, list_id))
+    ]
+    avoid = [
+        wish.name for wish in await wish_crud.get_by_list_id(db, list_id)
     ] + payload.exclude
     await db.commit()
 
     try:
-        name = await asyncio.to_thread(suggest_next_item, title, description, existing)
+        name = await asyncio.to_thread(
+            suggest_next_item, title, description, ranked, avoid
+        )
     except Exception:
         logger.warning("Item suggestion failed", exc_info=True)
         raise HTTPException(
