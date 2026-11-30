@@ -24,12 +24,14 @@ const itemCountLabel = (count: number) =>
 export function HomeListCard({
   list,
   showHandle,
+  showCreated,
   onOpen,
   onChangeIcon,
   onMove,
 }: {
   list: ListSimple;
   showHandle: boolean;
+  showCreated: boolean;
   onOpen: () => void;
   onChangeIcon: () => void;
   onMove: (direction: -1 | 1) => void;
@@ -87,7 +89,9 @@ export function HomeListCard({
             {count}
           </Text>
           <Text className="text-body-small text-card-ink-muted dark:text-card-ink-muted-dark">
-            Modified {formatDate(new Date(list.updated_at))}
+            {showCreated
+              ? `Created ${formatDate(new Date(list.created_at))}`
+              : `Modified ${formatDate(new Date(list.updated_at))}`}
           </Text>
         </View>
       </View>

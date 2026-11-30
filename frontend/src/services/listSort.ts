@@ -18,7 +18,7 @@ export const LIST_SORT_CHOICES: {
   },
   {
     value: 'created',
-    title: 'Newest created',
+    title: 'Recently created',
     description: 'The newest list comes first.',
     emoji: '🆕',
   },

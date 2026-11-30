@@ -584,6 +584,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
               <HomeListCard
                 list={item}
                 showHandle={sort === 'manual'}
+                showCreated={sort === 'created'}
                 onOpen={() =>
                   navigation.navigate('ListDetail', {
                     listId: item.list_id,

@@ -4,8 +4,8 @@ Home ("My lists"): the list of the user's lists, its empty state, creating a lis
 
 ## Sub-features
 
-- Home list: a header "My lists" with the avatar button (`Open profile`), and one card per list in the saved sort order (default `Recently modified`, newest change first), labelled `<title>, <N> items` (`1 item` for one) and showing "Modified today".
-- Sort: with two or more lists, a `Sort lists` button beside the header opens a sheet of four radios (`Recently modified`, `Newest created`, `Title A to Z`, `Manual`). Picking one applies it, closes the sheet, and saves the choice to the account; `Cancel` closes it unchanged.
+- Home list: a header "My lists" with the avatar button (`Open profile`), and one card per list in the saved sort order (default `Recently modified`, newest change first), labelled `<title>, <N> items` (`1 item` for one) and showing "Modified today" ("Created today" under `Recently created`).
+- Sort: with two or more lists, a `Sort lists` button beside the header opens a sheet of four radios (`Recently modified`, `Recently created`, `Title A to Z`, `Manual`). Picking one applies it, closes the sheet, and saves the choice to the account; `Cancel` closes it unchanged.
 - Manual: each card shows a drag handle (three lines) in place of the chevron, labelled `Reorder <title>`. Dragging it moves the list and saves the order to the account. Lists never placed (new ones) come first, newest first.
 - Manual, VoiceOver actions `Move up` and `Move down` on a card (needs iPhone).
 - Empty state: with no lists, a dashed card "Create a list" / "Start ranking what you love." (label `Create a list. Start ranking what you love.`) opens the create sheet.
