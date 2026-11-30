@@ -43,6 +43,7 @@ const listSummary = (overrides: Partial<ListSimple> = {}): ListSimple => ({
   created_at: '2026-01-01T00:00:00.000Z',
   updated_at: '2026-01-01T00:00:00.000Z',
   item_count: 0,
+  position: null,
   ...overrides,
 });
 
@@ -639,5 +640,52 @@ test('reconcileListItems and reconcileLists apply pending create and delete ops'
       entry.updated_at,
     ]),
     [[LIST, 3, '2026-01-05T00:00:00.000Z']]
+  );
+});
+
+test('reconcileLists applies a queued lists.reorder over server positions', () => {
+  const serverLists = [
+    listSummary({ list_id: 'a', position: 0 }),
+    listSummary({ list_id: 'b', position: 1 }),
+    listSummary({ list_id: 'c', position: null }),
+  ];
+  const reorder: SyncOp = {
+    id: 'op-order',
+    createdAt: '2026-01-02T00:00:00.000Z',
+    kind: 'lists.reorder',
+    listIds: ['c', 'a'],
+  };
+  const reconciled = reconcileLists(serverLists, [], [reorder]);
+  assert.deepEqual(
+    reconciled
+      .map((entry) => [entry.list_id, entry.position])
+      .sort(([a], [b]) => String(a).localeCompare(String(b))),
+    [
+      ['a', 1],
+      ['b', null],
+      ['c', 0],
+    ]
+  );
+});
+
+test('applyLocalListOrder rewrites the cached positions', async () => {
+  const storage = memoryStorage();
+  await storage.setItem(
+    listsCacheKey(USER),
+    JSON.stringify([
+      listSummary({ list_id: 'a', position: 0 }),
+      listSummary({ list_id: 'b', position: 1 }),
+    ])
+  );
+  await createLocalLibrary(storage).applyLocalListOrder(USER, ['b']);
+  const cached = parseCachedLists(await storage.getItem(listsCacheKey(USER)));
+  assert.deepEqual(
+    cached
+      ?.map((entry) => [entry.list_id, entry.position])
+      .sort(([a], [b]) => String(a).localeCompare(String(b))),
+    [
+      ['a', null],
+      ['b', 0],
+    ]
   );
 });

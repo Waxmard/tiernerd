@@ -1,5 +1,6 @@
 import { newId } from '../utils/id.ts';
 import { ApiError } from './apiError.ts';
+import { authService } from './authService.ts';
 import { normalizeItemName } from './itemNames.ts';
 import { itemsService } from './itemsService.ts';
 import { listsService } from './listsService.ts';
@@ -60,5 +61,11 @@ export async function applyOpToApi(op: SyncOp, token: string): Promise<void> {
       return;
     case 'ranking.set':
       await listsService.setRanking(op.listId, op.itemId, op.gap, token);
+      return;
+    case 'lists.reorder':
+      await listsService.setListOrder(op.listIds, token);
+      return;
+    case 'user.listSort':
+      await authService.setListSort(op.listSort, token);
   }
 }

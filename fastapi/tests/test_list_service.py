@@ -68,6 +68,7 @@ class TestBuildListSimpleResponse:
             description = "Test description"
             icon = None
             ranking_mode = "score"
+            position = 2
             created_at = datetime.now()
             updated_at = datetime.now()
 

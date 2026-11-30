@@ -35,6 +35,7 @@
         "!src/components/WorkspacePhotoBackdrop.tsx",
         "!src/design-system/components/BaseModalContent.tsx",
         "!src/design-system/components/Button.tsx",
+        "!src/design-system/components/ChoiceSelector.tsx",
         "!src/design-system/components/Input.tsx",
         "!src/screens/HomeScreen.tsx",
         "!src/screens/ListDetailScreen.tsx",

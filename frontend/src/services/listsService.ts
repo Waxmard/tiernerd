@@ -13,6 +13,7 @@ export interface ListSimple {
   created_at: string;
   updated_at: string;
   item_count: number;
+  position: number | null;
 }
 
 export type ListMetadata = Omit<ListSimple, 'item_count'>;
@@ -75,6 +76,8 @@ export const listsService = {
       { item_id: itemId, gap },
       token
     ),
+  setListOrder: (listIds: string[], token: string): Promise<void> =>
+    api.put<void>('/api/lists/order', { list_ids: listIds }, token),
   deleteList: (listId: string, token: string) =>
     api.delete<void>(`/api/lists/${listId}`, token),
 };

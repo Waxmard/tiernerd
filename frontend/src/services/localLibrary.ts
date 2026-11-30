@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { normalizeItemName } from './itemNames.ts';
 import type { Item } from './itemsService.ts';
+import { applyListOrder } from './listSort.ts';
 import {
   enqueueListCacheWrite,
   listItemsCacheKey,
@@ -61,6 +62,7 @@ export function reconcileListItems(
 ): Item[] {
   const listOps = ops.filter(
     (op) =>
+      'listId' in op &&
       op.listId === listId &&
       (op.kind === 'item.create' ||
         op.kind === 'item.update' ||
@@ -160,8 +162,13 @@ export function reconcileLists(
         created_at: op.createdAt,
         updated_at: op.createdAt,
         item_count: 0,
+        position: null,
       };
       lists = [...lists, created];
+      continue;
+    }
+    if (op.kind === 'lists.reorder') {
+      lists = applyListOrder(lists, op.listIds);
       continue;
     }
     if (op.kind === 'list.delete') {
@@ -218,7 +225,9 @@ export function reconcileListMetadata(
   cachedLists: ListSimple[],
   ops: SyncOp[]
 ): ListMetadata {
-  const listOps = ops.filter((op) => op.listId === list.list_id);
+  const listOps = ops.filter(
+    (op) => 'listId' in op && op.listId === list.list_id
+  );
   if (listOps.length === 0) return list;
   const reconciled = reconcileLists(
     [{ ...list, item_count: 0 }],
@@ -324,6 +333,21 @@ export function createLocalLibrary(storage: LocalCacheStorage) {
         await storage.setItem(
           key,
           JSON.stringify(lists.filter((list) => list.list_id !== listId))
+        );
+      });
+    },
+
+    applyLocalListOrder: async (
+      userId: string,
+      listIds: string[]
+    ): Promise<void> => {
+      const key = listsCacheKey(userId);
+      await enqueueListCacheWrite(key, async () => {
+        const lists =
+          parseCachedLists(await storage.getItem(key).catch(() => null)) ?? [];
+        await storage.setItem(
+          key,
+          JSON.stringify(applyListOrder(lists, listIds))
         );
       });
     },

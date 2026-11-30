@@ -9,7 +9,7 @@ Monorepo: React Native/Expo frontend (`frontend/`), FastAPI backend (`fastapi/`)
 - `fastapi/` — Python backend (uv, pyproject.toml, Dockerfile, Makefile)
 - `frontend/` — React Native/Expo app (package.json, biome)
 - `scripts/` — repo-wide tooling (line-limit check, iOS and TestFlight builds)
-- `.agents/skills/verify-tiernerd/` — simulator verification skill and feature map
+- `.agents/skills/verify-tiernerd/` — browser verification skill and feature map
 - `/package.json` — root dev-tooling only (lefthook). Not a JS project.
 - `lefthook.yml` — git hooks (biome for frontend, ruff for backend)
 
@@ -187,8 +187,8 @@ Module boundaries enforced by [tach](https://docs.gauge.sh/) (`fastapi/tach.toml
 - Google is the only sign-in method: the client obtains a Google ID token and exchanges it at `POST /api/users/google`.
 - Items are created only once ranked: `POST /api/items/?list_id=` carries the ranking `gap`, and a re-rank stores its gap via `PUT /api/lists/{id}/ranking`. Comparisons in progress live only in client memory.
 - API endpoints are prefixed with `/api/`.
-- Do **not** run `npm run ios` or `npx expo start` — the user runs these in a separate terminal. `make verify-up` is the exception: it starts its own Metro on port 8082 and a throwaway backend, and `make verify-down` stops them. `make verify-build` and `make verify-ai-login` are the user's commands.
+- Do **not** run `npm run ios` or `npx expo start` — the user runs these in a separate terminal. `make verify-up` is the exception: it starts its own Metro on port 8082 and a throwaway backend, and `make verify-down` stops them. `make verify-ai-login` is the user's command.
 - Do **not** run `make cloud-deploy` by hand unless asked — it always mutates shared cloud state. See [Cloud Dev Loop](#cloud-dev-loop-cloud-run--neon) for when `make ios` deploys.
 - Run `make test` and `make typecheck` (or `make ci`) after changing frontend behavior.
-- After changing UI or user-visible behavior, follow `.agents/skills/verify-tiernerd/SKILL.md`: drive the matching `features/*.md` file on the simulator, report the evidence paths and what was not driven, and update that feature file in the same change.
+- After changing UI or user-visible behavior, update the matching `.agents/skills/verify-tiernerd/features/*.md` file in the same change. After the last edit of a task that changed a file in that skill's Source map, follow the skill once. The web build exists only for that skill.
 - Do **not** run `git commit`, `git add`, or `git push` — the user handles staging, committing, and pushing.

@@ -41,9 +41,16 @@ class List(ListBase):
     description: str | None = None
     created_at: datetime
     updated_at: datetime
+    position: int | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
 
 class ListSimple(List):
     item_count: int = 0
+
+
+class ListOrderUpdate(BaseModel):
+    list_ids: list[UUID] = Field(..., max_length=1000)
+
+    model_config = ConfigDict(extra="forbid")

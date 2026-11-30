@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ApiError, NetworkError } from './apiError.ts';
+import type { ListSort } from './listSort.ts';
 import {
   createSyncQueue,
   pendingOps,
@@ -527,5 +528,65 @@ test('duplicate item.delete ops compact to one entry and pendingOps returns all 
       ['2', 'a'],
       ['3', 'b'],
     ]
+  );
+});
+
+const listReorder = (id: string, listIds: string[]): SyncOp => ({
+  id,
+  createdAt: NOW,
+  kind: 'lists.reorder',
+  listIds,
+});
+
+const listSortOp = (id: string, listSort: ListSort): SyncOp => ({
+  id,
+  createdAt: NOW,
+  kind: 'user.listSort',
+  listSort,
+});
+
+test('compact keeps only the later lists.reorder and leaves it after a list.create', async () => {
+  const { queue, storage } = makeQueue(async () => undefined);
+  await queue.enqueue(listReorder('1', ['a']));
+  await queue.enqueue({
+    id: '2',
+    createdAt: NOW,
+    kind: 'list.create',
+    listId: 'a',
+    list: {
+      list_id: 'a',
+      title: 'A',
+      description: null,
+      icon: null,
+      ranking_mode: 'score',
+    },
+  });
+  await queue.enqueue(listReorder('3', ['a', 'b']));
+
+  assert.deepEqual(
+    (await pendingOps(USER, storage)).map((op) => op.id),
+    ['2', '3']
+  );
+});
+
+test('compact keeps only the latest user.listSort', async () => {
+  const { queue, storage } = makeQueue(async () => undefined);
+  await queue.enqueue(listSortOp('1', 'title'));
+  await queue.enqueue(listSortOp('2', 'manual'));
+
+  assert.deepEqual(await pendingOps(USER, storage), [
+    listSortOp('2', 'manual'),
+  ]);
+});
+
+test('deleting a list leaves lists.reorder and user.listSort ops in place', async () => {
+  const { queue, storage } = makeQueue(async () => undefined);
+  await queue.enqueue(listReorder('1', ['a']));
+  await queue.enqueue(listSortOp('2', 'manual'));
+  await queue.enqueue(listDelete('3'));
+
+  assert.deepEqual(
+    (await pendingOps(USER, storage)).map((op) => op.kind),
+    ['lists.reorder', 'user.listSort', 'list.delete']
   );
 });

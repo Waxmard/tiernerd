@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ApiError, getApiErrorMessage, isNetworkError } from './apiError.ts';
+import type { ListSort } from './listSort.ts';
 import type { ListCreatePayload, ListMetadataPatch } from './listsService.ts';
 
 export type SyncOp =
@@ -54,6 +55,13 @@ export type SyncOp =
       listId: string;
       itemId: string;
       gap: number;
+    }
+  | { id: string; createdAt: string; kind: 'lists.reorder'; listIds: string[] }
+  | {
+      id: string;
+      createdAt: string;
+      kind: 'user.listSort';
+      listSort: ListSort;
     };
 
 export interface SyncStorage {
@@ -235,10 +243,19 @@ export function compact(ops: SyncOp[]): SyncOp[] {
       const pendingCreate = result.some(
         (entry) => entry.kind === 'list.create' && entry.listId === op.listId
       );
-      const kept = result.filter((entry) => entry.listId !== op.listId);
+      const kept = result.filter(
+        (entry) => !('listId' in entry) || entry.listId !== op.listId
+      );
       result.length = 0;
       result.push(...kept);
       if (!pendingCreate) result.push(op);
+      continue;
+    }
+
+    if (op.kind === 'lists.reorder' || op.kind === 'user.listSort') {
+      const kept = result.filter((entry) => entry.kind !== op.kind);
+      result.length = 0;
+      result.push(...kept, op);
       continue;
     }
 

@@ -35,6 +35,7 @@ const listSimple: ListSimple = {
   created_at: '2026-01-01T00:00:00Z',
   updated_at: '2026-01-02T00:00:00Z',
   item_count: 2,
+  position: null,
 };
 
 const item = (overrides: Partial<Item> = {}): Item => ({
@@ -223,6 +224,21 @@ test('defaults only missing legacy ranking modes to score', () => {
     listSimple,
     ranked,
   ]);
+});
+
+test('reads a cached list without a position as unplaced and rejects a bad one', () => {
+  const legacy: Record<string, unknown> = { ...listSimple };
+  delete legacy.position;
+  assert.equal(parseCachedLists(JSON.stringify([legacy]))?.[0]?.position, null);
+  assert.equal(
+    parseCachedLists(JSON.stringify([{ ...listSimple, position: 3 }]))?.[0]
+      ?.position,
+    3
+  );
+  assert.equal(
+    parseCachedLists(JSON.stringify([{ ...listSimple, position: 'x' }])),
+    null
+  );
 });
 
 test('rejects cached summaries with invalid or null ranking modes', () => {
