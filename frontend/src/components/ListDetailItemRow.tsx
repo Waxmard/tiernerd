@@ -118,6 +118,40 @@ interface ListDetailItemRowProps {
 const ROW_CLASS =
   'flex-row items-center px-4 py-3 mb-2 min-h-16 rounded-2xl bg-card dark:bg-card-dark';
 
+export const ItemRowEmoji: React.FC<{
+  icon: string | null;
+  name: string;
+  disabled: boolean;
+  onPress?: () => void;
+}> = ({ icon, name, disabled, onPress }) => {
+  const celebrateIcon = useEmojiArrival(Boolean(icon));
+  if (!icon) return null;
+  return (
+    <EmojiPop
+      celebrate={celebrateIcon}
+      size={28}
+      style={{ flexShrink: 0, marginRight: onPress ? 8 : 12 }}
+    >
+      {onPress ? (
+        <Pressable
+          className="w-11 min-h-11 items-center justify-center"
+          accessibilityRole="button"
+          accessibilityLabel={`Change emoji for ${name}`}
+          accessibilityHint="Opens the emoji picker"
+          disabled={disabled}
+          onPress={onPress}
+        >
+          <Emoji symbol={icon} size={28} />
+        </Pressable>
+      ) : (
+        <View className="w-10 items-center">
+          <Emoji symbol={icon} size={28} />
+        </View>
+      )}
+    </EmojiPop>
+  );
+};
+
 export const ListDetailItemRow: React.FC<ListDetailItemRowProps> = ({
   item,
   rank,
@@ -126,7 +160,6 @@ export const ListDetailItemRow: React.FC<ListDetailItemRowProps> = ({
   onPress,
   onIconPress,
 }) => {
-  const celebrateIcon = useEmojiArrival(Boolean(item.icon));
   const medal = rankMedal(rank);
   const accessibleDescription = [
     item.name,
@@ -156,30 +189,12 @@ export const ListDetailItemRow: React.FC<ListDetailItemRowProps> = ({
       activeOpacity={0.7}
     >
       <View className={ROW_CLASS}>
-        {item.icon ? (
-          <EmojiPop
-            celebrate={celebrateIcon}
-            size={28}
-            style={{ flexShrink: 0, marginRight: onIconPress ? 8 : 12 }}
-          >
-            {onIconPress ? (
-              <Pressable
-                className="w-11 min-h-11 items-center justify-center"
-                accessibilityRole="button"
-                accessibilityLabel={`Change emoji for ${item.name}`}
-                accessibilityHint="Opens the emoji picker"
-                disabled={disabled}
-                onPress={() => onIconPress(item)}
-              >
-                <Emoji symbol={item.icon} size={28} />
-              </Pressable>
-            ) : (
-              <View className="w-10 items-center">
-                <Emoji symbol={item.icon} size={28} />
-              </View>
-            )}
-          </EmojiPop>
-        ) : null}
+        <ItemRowEmoji
+          icon={item.icon}
+          name={item.name}
+          disabled={disabled}
+          onPress={onIconPress ? () => onIconPress(item) : undefined}
+        />
         <Animated.View layout={EMOJI_SLIDE} style={{ flex: 1, minWidth: 0 }}>
           <Text
             numberOfLines={2}

@@ -2,12 +2,14 @@ import type React from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SheetModal } from '../design-system/components';
 import { useThemeColors } from '../providers/ThemeProvider';
-import type { Item } from '../services/itemsService';
+import type { Item, Wish } from '../services/itemsService';
 import type { ListRankingMode } from '../services/listsService';
 import { AddItemContent } from './AddItemContent';
 import { ItemDetailContent } from './ItemDetailContent';
 import type { ItemFormField, ItemWorkspace } from './itemWorkspaceTypes';
 import { RankingContent, RankingResultContent } from './RankingContent';
+import type { Wishlist } from './useWishlist';
+import { WishDetailContent } from './WishDetailContent';
 
 interface ListDetailWorkspaceHostProps {
   isScreenBusy: boolean;
@@ -30,6 +32,8 @@ interface ListDetailWorkspaceHostProps {
   onStartRanking: () => void;
   onEditRank: () => void;
   onEditDetails: () => void;
+  wishlist: Wishlist;
+  onWishRank: (wish: Wish) => void;
   children: React.ReactNode;
 }
 
@@ -56,6 +60,8 @@ export const ListDetailWorkspaceHost: React.FC<
   onIconChange,
   onEditRank,
   onEditDetails,
+  wishlist,
+  onWishRank,
   children,
 }) => {
   const colors = useThemeColors();
@@ -120,6 +126,21 @@ export const ListDetailWorkspaceHost: React.FC<
       );
     }
 
+    const wish = wishlist.selected;
+    if (wish)
+      return (
+        <WishDetailContent
+          wish={wish}
+          listTitle={listTitle}
+          canMutate={canMutate}
+          isBusy={isBusy}
+          onRank={() => onWishRank(wish)}
+          onRemove={() => void wishlist.removeWish(wish)}
+          onIconChange={(icon) => void wishlist.setWishIcon(wish, icon)}
+          onClose={() => wishlist.select(null)}
+        />
+      );
+
     if (!selectedItem) {
       if (selectedItemId && (isLoadingItems || !itemsLoaded)) {
         return (
@@ -155,6 +176,7 @@ export const ListDetailWorkspaceHost: React.FC<
       <SheetModal
         visible={
           workspace.mode !== 'closed' ||
+          wishlist.selected !== null ||
           (selectedItemId !== null && dismissedDetailsItemId !== selectedItemId)
         }
         accessibilityLabel={
@@ -166,9 +188,15 @@ export const ListDetailWorkspaceHost: React.FC<
                 ? 'Edit item'
                 : workspace.mode === 'add'
                   ? 'Add item'
-                  : (selectedItem?.name ?? 'Item details')
+                  : (wishlist.selected?.name ??
+                    selectedItem?.name ??
+                    'Item details')
         }
-        onRequestClose={onMobileClose}
+        onRequestClose={
+          workspace.mode === 'closed' && wishlist.selected
+            ? () => wishlist.select(null)
+            : onMobileClose
+        }
       >
         {renderWorkspace()}
       </SheetModal>

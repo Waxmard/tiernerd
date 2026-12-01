@@ -10,6 +10,7 @@ from app.core.constants import (
     ITEM_NAME_ALREADY_EXISTS_ERROR,
     LIST_NOT_FOUND_ERROR,
     WISH_ALREADY_EXISTS_ERROR,
+    WISH_NOT_FOUND_ERROR,
 )
 from app.db.models import Item as ItemModel, List as ListModel, Wish as WishModel
 
@@ -119,6 +120,71 @@ class TestReadAndDeleteWish:
             f"/api/lists/{test_list.list_id}/wishes", headers=auth_headers
         )
         assert listed.json() == []
+
+
+class TestUpdateWish:
+    async def test_sets_then_clears_icon(
+        self, client: AsyncClient, test_list: ListModel, auth_headers: dict
+    ):
+        wish = (
+            await _post_wish(client, test_list.list_id, auth_headers, name="Dune")
+        ).json()
+        url = f"/api/lists/{test_list.list_id}/wishes"
+
+        res = await client.put(
+            f"{url}/{wish['wish_id']}", json={"icon": "📚"}, headers=auth_headers
+        )
+        assert res.status_code == 200
+        assert (await client.get(url, headers=auth_headers)).json()[0]["icon"] == "📚"
+
+        res = await client.put(
+            f"{url}/{wish['wish_id']}", json={"icon": None}, headers=auth_headers
+        )
+        assert res.status_code == 200
+        assert res.json()["icon"] is None
+        assert (await client.get(url, headers=auth_headers)).json()[0]["icon"] is None
+
+    async def test_missing_icon_is_rejected(
+        self, client: AsyncClient, test_list: ListModel, auth_headers: dict
+    ):
+        wish = (
+            await _post_wish(client, test_list.list_id, auth_headers, name="Dune")
+        ).json()
+        res = await client.put(
+            f"/api/lists/{test_list.list_id}/wishes/{wish['wish_id']}",
+            json={},
+            headers=auth_headers,
+        )
+        assert res.status_code == 422
+
+    async def test_unknown_wish_is_not_found(
+        self, client: AsyncClient, test_list: ListModel, auth_headers: dict
+    ):
+        res = await client.put(
+            f"/api/lists/{test_list.list_id}/wishes/{uuid.uuid4()}",
+            json={"icon": "📚"},
+            headers=auth_headers,
+        )
+        assert res.status_code == 404
+        assert res.json()["detail"] == WISH_NOT_FOUND_ERROR
+
+    async def test_another_users_list_is_not_found(
+        self,
+        client: AsyncClient,
+        test_list: ListModel,
+        auth_headers: dict,
+        auth_headers_user2: dict,
+    ):
+        wish = (
+            await _post_wish(client, test_list.list_id, auth_headers, name="Dune")
+        ).json()
+        res = await client.put(
+            f"/api/lists/{test_list.list_id}/wishes/{wish['wish_id']}",
+            json={"icon": "📚"},
+            headers=auth_headers_user2,
+        )
+        assert res.status_code == 404
+        assert res.json()["detail"] == LIST_NOT_FOUND_ERROR
 
 
 class TestWishLifecycle:

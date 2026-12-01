@@ -71,6 +71,14 @@ export type SyncOp =
       listId: string;
       wishId: string;
     }
+  | {
+      id: string;
+      createdAt: string;
+      kind: 'wish.update';
+      listId: string;
+      wishId: string;
+      icon: string | null;
+    }
   | { id: string; createdAt: string; kind: 'lists.reorder'; listIds: string[] }
   | {
       id: string;
@@ -274,15 +282,45 @@ export function compact(ops: SyncOp[]): SyncOp[] {
       continue;
     }
 
-    if (op.kind === 'wish.delete') {
+    if (op.kind === 'wish.update') {
       const createIndex = result.findIndex(
         (entry) =>
           entry.kind === 'wish.create' && entry.wish.wish_id === op.wishId
       );
-      if (createIndex !== -1) {
-        result.splice(createIndex, 1);
+      const create = result[createIndex];
+      if (create && create.kind === 'wish.create') {
+        result[createIndex] = {
+          ...create,
+          wish: { ...create.wish, icon: op.icon },
+        };
         continue;
       }
+      const updateIndex = result.findIndex(
+        (entry) => entry.kind === 'wish.update' && entry.wishId === op.wishId
+      );
+      const update = result[updateIndex];
+      if (update && update.kind === 'wish.update') {
+        result[updateIndex] = { ...update, icon: op.icon };
+        continue;
+      }
+    }
+
+    if (op.kind === 'wish.delete') {
+      const pendingCreate = result.some(
+        (entry) =>
+          entry.kind === 'wish.create' && entry.wish.wish_id === op.wishId
+      );
+      const kept = result.filter(
+        (entry) =>
+          !(
+            (entry.kind === 'wish.update' && entry.wishId === op.wishId) ||
+            (entry.kind === 'wish.create' && entry.wish.wish_id === op.wishId)
+          )
+      );
+      result.length = 0;
+      result.push(...kept);
+      if (!pendingCreate) result.push(op);
+      continue;
     }
 
     result.push(op);

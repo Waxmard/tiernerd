@@ -75,4 +75,12 @@ export const itemsService = {
 
   deleteWish: (listId: string, wishId: string, token: string): Promise<void> =>
     api.delete<void>(`/api/lists/${listId}/wishes/${wishId}`, token),
+
+  updateWishIcon: (
+    listId: string,
+    wishId: string,
+    icon: string | null,
+    token: string
+  ): Promise<Wish> =>
+    api.put<Wish>(`/api/lists/${listId}/wishes/${wishId}`, { icon }, token),
 };

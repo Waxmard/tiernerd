@@ -81,7 +81,8 @@ async def fill_item_emojis(
     current_user: User = Depends(get_current_user),
 ) -> Any:
     """
-    Give an AI-picked emoji to up to forty items in a list that have none.
+    Give an AI-picked emoji to up to forty items and wishlist entries in a list
+    that have none.
     """
     list_obj = await list_crud.get_by_id_and_user(db, list_id, current_user.user_id)
     if list_obj is None:
@@ -93,6 +94,11 @@ async def fill_item_emojis(
         (item.item_id, item.name, (item.description or "")[:500].strip())
         for item in await item_crud.get_by_list_id(db, list_id)
         if item.icon is None
+    ]
+    missing += [
+        (wish.wish_id, wish.name, (wish.description or "")[:500].strip())
+        for wish in await wish_crud.get_by_list_id(db, list_id)
+        if wish.icon is None
     ]
     await db.commit()
     batch = missing[:EMOJI_FILL_BATCH]
@@ -141,6 +147,11 @@ async def fill_item_emojis(
                 updated += 1
         if updated:
             locked.updated_at = now
+        for wish in await wish_crud.get_by_list_id(db, list_id):
+            emoji = picks.get(wish.wish_id)
+            if emoji is not None and wish.icon is None:
+                wish.icon = emoji
+                updated += 1
     return {"updated": updated, "remaining": len(missing) - updated}
 
 

@@ -4,8 +4,10 @@ import type { Item, Wish } from './itemsService.ts';
 import { applyListOrder } from './listSort.ts';
 import {
   enqueueListCacheWrite,
+  type ListView,
   listItemsCacheKey,
   listsCacheKey,
+  listViewKey,
   listWishesCacheKey,
   parseCachedListItems,
   parseCachedLists,
@@ -258,6 +260,10 @@ export function reconcileWishes(
       if (!present) wishes = [op.wish, ...wishes];
     } else if (op.kind === 'wish.delete' && op.listId === listId) {
       wishes = wishes.filter((wish) => wish.wish_id !== op.wishId);
+    } else if (op.kind === 'wish.update' && op.listId === listId) {
+      wishes = wishes.map((wish) =>
+        wish.wish_id === op.wishId ? { ...wish, icon: op.icon } : wish
+      );
     }
   }
   return wishes;
@@ -374,6 +380,8 @@ export function createLocalLibrary(storage: LocalCacheStorage) {
       await enqueueListCacheWrite(wishesKey, () =>
         storage.removeItem(wishesKey)
       );
+      const viewKey = listViewKey(userId, listId);
+      await enqueueListCacheWrite(viewKey, () => storage.removeItem(viewKey));
       await enqueueListCacheWrite(key, async () => {
         const lists =
           parseCachedLists(await storage.getItem(key).catch(() => null)) ?? [];
@@ -517,6 +525,42 @@ export function createLocalLibrary(storage: LocalCacheStorage) {
         userId,
         listId,
         wishes.filter((entry) => entry.wish_id !== wishId)
+      );
+    },
+
+    applyLocalWishIcon: async (
+      userId: string,
+      listId: string,
+      wishId: string,
+      icon: string | null
+    ): Promise<void> => {
+      const wishes = await readWishes(userId, listId);
+      if (!wishes.some((entry) => entry.wish_id === wishId)) return;
+      await writeWishes(
+        userId,
+        listId,
+        wishes.map((entry) =>
+          entry.wish_id === wishId ? { ...entry, icon } : entry
+        )
+      );
+    },
+
+    readListView: async (userId: string, listId: string): Promise<ListView> =>
+      (await storage.getItem(listViewKey(userId, listId)).catch(() => null)) ===
+      'wishlist'
+        ? 'wishlist'
+        : 'ranked',
+
+    writeListView: async (
+      userId: string,
+      listId: string,
+      view: ListView
+    ): Promise<void> => {
+      const key = listViewKey(userId, listId);
+      await enqueueListCacheWrite(key, () =>
+        view === 'wishlist'
+          ? storage.setItem(key, 'wishlist')
+          : storage.removeItem(key)
       );
     },
   };

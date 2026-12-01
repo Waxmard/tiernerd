@@ -750,3 +750,48 @@ test('reconcileWishes prepends pending creates, skips names the server has, and 
   );
   assert.deepEqual(reconcileWishes(LIST, server, []), server);
 });
+
+test('reconcileWishes applies a pending wish.update icon', () => {
+  const ops: SyncOp[] = [
+    {
+      id: 'op-1',
+      createdAt: '2026-01-02T00:00:00.000Z',
+      kind: 'wish.update',
+      listId: LIST,
+      wishId: 's1',
+      icon: '📚',
+    },
+  ];
+
+  assert.deepEqual(
+    reconcileWishes(LIST, [wish('s1', 'Dune'), wish('s2', 'Tenet')], ops).map(
+      (entry) => entry.icon
+    ),
+    ['📚', null]
+  );
+});
+
+test('applyLocalWishIcon updates the cached entry and ignores unknown ids', async () => {
+  const library = createLocalLibrary(memoryStorage());
+  await library.applyLocalWishCreate(USER, wish('a', 'Dune'));
+
+  await library.applyLocalWishIcon(USER, LIST, 'a', '📚');
+  await library.applyLocalWishIcon(USER, LIST, 'missing', '🍕');
+
+  assert.deepEqual(
+    (await library.readWishes(USER, LIST)).map((entry) => entry.icon),
+    ['📚']
+  );
+});
+
+test('list view defaults to ranked, remembers wishlist, and resets on list delete', async () => {
+  const library = createLocalLibrary(memoryStorage());
+  assert.equal(await library.readListView(USER, LIST), 'ranked');
+
+  await library.writeListView(USER, LIST, 'wishlist');
+  assert.equal(await library.readListView(USER, LIST), 'wishlist');
+  assert.equal(await library.readListView(USER, 'list-2'), 'ranked');
+
+  await library.applyLocalListDelete(USER, LIST);
+  assert.equal(await library.readListView(USER, LIST), 'ranked');
+});

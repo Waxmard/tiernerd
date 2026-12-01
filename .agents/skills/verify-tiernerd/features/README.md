@@ -37,7 +37,7 @@ A journey that needs more than this (a list, items, a ranking mode) says how to 
 ## Selector convention
 
 - `` `aria/<label>` `` is written only for a label that appears verbatim in `frontend/src` as a whole string literal or JSX text. `make feature-map` (also in `make ci` and the pre-commit hook) fails when an `` `aria/…` `` label is not in the source, a feature file is missing from the index below, or a source file is missing from the Source map.
-- Dynamic labels (list cards `<title>, <N> items`, item rows `<name>, rank <N>, <X> out of 10`, ranking choices, wishlist rows `<name>, on your wishlist` and `Remove <name> from wishlist`, `Change emoji for <name>`), labels that appear more than once on one screen, and confirm dialogs are never written as `` `aria/…` ``. Describe them in words and drive them from `tab.observe()` and the dialog steps in `../SKILL.md`.
+- Dynamic labels (list cards `<title>, <N> items`, item rows `<name>, rank <N>, <X> out of 10`, ranking choices, the list view tabs `Ranked, <N> items` and `Wishlist, <N> items`, wishlist rows `<name>, on your wishlist` and `Remove <name> from wishlist`, `Change emoji for <name>`), labels that appear more than once on one screen, and confirm dialogs are never written as `` `aria/…` ``. Describe them in words and drive them from `tab.observe()` and the dialog steps in `../SKILL.md`.
 - A sheet keeps the screen behind it in the page, so a sheet button that shares a label with a control behind it (`Create` on Home) is clicked by id from `tab.observe()`.
 - Type with `tab.fill` on the field.
 - Wait on text or a selector (`waitForText`, `waitForSelector`). No fixed sleeps.
@@ -70,9 +70,9 @@ Which feature file to drive for a changed source file. Paths are relative to `fr
 - `components/ListRankingOptions.tsx` → [list-detail](list-detail.md), [lists-home](lists-home.md)
 - `screens/ListDetailScreen.tsx` → [list-detail](list-detail.md), [add-and-rank](add-and-rank.md)
 - `components/AddItemContent.tsx`, `components/RankingContent.tsx`, `components/ListDetailWorkspaceHost.tsx`, `components/ListDetailItemRow.tsx`, `components/useItemWorkspace.ts` → [add-and-rank](add-and-rank.md), [item-detail](item-detail.md)
-- `components/WishlistSection.tsx`, `components/useWishlist.ts` → [list-detail](list-detail.md), [add-and-rank](add-and-rank.md)
+- `components/WishlistSection.tsx`, `components/ListViewToggle.tsx`, `components/WishDetailContent.tsx`, `components/useWishlist.ts` → [list-detail](list-detail.md), [add-and-rank](add-and-rank.md)
 - `components/ItemDetailContent.tsx` → [item-detail](item-detail.md)
-- `components/EmojiPicker.tsx`, `components/useItemEmojiFill.ts` → [emoji-and-ai](emoji-and-ai.md)
+- `components/EmojiPicker.tsx`, `components/useItemEmojiFill.ts`, `components/useSuggestNextItem.ts` → [emoji-and-ai](emoji-and-ai.md)
 - `design-system/components/Emoji.tsx` → [emoji-and-ai](emoji-and-ai.md), [lists-home](lists-home.md)
 - `providers/SyncProvider.tsx` → [offline-sync](offline-sync.md)
 - `providers/NotificationProvider.tsx` → [offline-sync](offline-sync.md), [emoji-and-ai](emoji-and-ai.md)

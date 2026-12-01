@@ -133,6 +133,37 @@ class TestFillItemEmojisEndpoint:
             "Broken": None,
         }
 
+    async def test_fills_wishlist_entries_without_an_emoji(
+        self,
+        client: AsyncClient,
+        auth_headers: dict,
+        test_db: AsyncSession,
+        test_list: ListModel,
+        monkeypatch: MonkeyPatch,
+    ):
+        self._configure(monkeypatch)
+        test_db.add_all(
+            [
+                WishModel(list_id=test_list.list_id, name="Tacos"),
+                WishModel(list_id=test_list.list_id, name="Ramen", icon="🍜"),
+            ]
+        )
+        await test_db.commit()
+
+        response = await client.post(
+            f"/api/ai/lists/{test_list.list_id}/item-emojis", headers=auth_headers
+        )
+        assert response.status_code == 200
+        assert response.json() == {"updated": 1, "remaining": 0}
+
+        wishes = await client.get(
+            f"/api/lists/{test_list.list_id}/wishes", headers=auth_headers
+        )
+        assert {wish["name"]: wish["icon"] for wish in wishes.json()} == {
+            "Tacos": "🍕",
+            "Ramen": "🍜",
+        }
+
     async def test_rejects_another_users_list(
         self,
         client: AsyncClient,

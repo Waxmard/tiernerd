@@ -24,20 +24,19 @@ import {
 } from '../components/ListDetailItemRow';
 import { ListDetailWorkspaceHost } from '../components/ListDetailWorkspaceHost';
 import type { ListOptionsHandle } from '../components/ListRankingOptions';
+import { ListViewToggle } from '../components/ListViewToggle';
 import { useItemEmojiFill } from '../components/useItemEmojiFill';
 import { useItemWorkspace } from '../components/useItemWorkspace';
 import { useListDetailData } from '../components/useListDetailData';
 import { useListViewRestore } from '../components/useListViewRestore';
+import { useSuggestNextItem } from '../components/useSuggestNextItem';
 import { useWishlist } from '../components/useWishlist';
 import { WishlistSection } from '../components/WishlistSection';
 import type { RootStackScreenProps } from '../navigation/types';
 import { useAuth } from '../providers/AuthContext';
-import { useNotify } from '../providers/NotificationProvider';
 import { useSync } from '../providers/SyncProvider';
 import { useThemeColors } from '../providers/ThemeProvider';
-import { aiService } from '../services/aiService';
-import { getApiErrorMessage } from '../services/apiError';
-import type { Item } from '../services/itemsService';
+import type { Item, Wish } from '../services/itemsService';
 import { confirmDestructive, notifyError } from '../utils/confirm';
 
 type ListDetailScreenProps = RootStackScreenProps<'ListDetail'>;
@@ -84,6 +83,7 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
     items,
     refresh: refreshAfterMutation,
   });
+  const wishlist = useWishlist({ userId, token, listId, items, suggestIcon });
   const [isDeletingList, setIsDeletingList] = useState(false);
   const canMutate =
     (itemsLoaded || hasItemsSnapshot) &&
@@ -106,10 +106,7 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
     []
   );
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
-  const notify = useNotify();
-  const [isSuggesting, setIsSuggesting] = useState(false);
   const [isFilling, setIsFilling] = useState(false);
-  const suggestedNamesRef = useRef<string[]>([]);
   const [dismissedDetailsItemId, setDismissedDetailsItemId] = useState<
     string | null
   >(null);
@@ -131,7 +128,6 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
     setSelectedItemId(null);
     setDismissedDetailsItemId(null);
     isListOptionsOpenRef.current = false;
-    suggestedNamesRef.current = [];
   }, [screenIdentity]);
   const setOptionsOpen = (open: boolean) => {
     if (identityRef.current !== screenIdentity) return;
@@ -192,6 +188,7 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
       }
       if (!refreshedItems.some((entry) => entry.item_id === item.item_id))
         return;
+      if (created) wishlist.setView('ranked');
       if (created && !item.icon)
         void autoFill(item, pendingIcon).catch(() => undefined);
       view.clearRestoredSelection();
@@ -201,15 +198,9 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
       setSelectedItemId(item.item_id);
       setDismissedDetailsItemId(item.item_id);
     },
-    [view, refreshAfterMutation, screenIdentity, autoFill]
+    [view, refreshAfterMutation, screenIdentity, autoFill, wishlist.setView]
   );
 
-  const { wishes, saveWish, removeWish } = useWishlist({
-    userId,
-    token,
-    listId,
-    items,
-  });
   const workspace = useItemWorkspace({
     userId,
     listId,
@@ -218,7 +209,7 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
     items,
     onItemsChanged: handleWorkspaceItemsChanged,
     suggestIcon,
-    saveWish,
+    saveWish: wishlist.saveWish,
   });
   const sheetOpen = workspace.mode !== 'closed' || detailsOpen;
   useEffect(() => {
@@ -388,36 +379,26 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
     },
     [canMutateFor, view, requestCloseForSwitch, screenIdentity, openAdd]
   );
-  const handleSuggestPress = useCallback(async () => {
-    const identity = screenIdentity;
-    if (!token || !canMutateFor(identity)) return;
-    setIsSuggesting(true);
-    try {
-      const name = await aiService.suggestNextItem(
-        listId,
-        suggestedNamesRef.current,
-        token
-      );
-      if (
-        identityRef.current !== identity ||
-        workspaceModeRef.current !== 'closed' ||
-        isListOptionsOpenRef.current
-      )
-        return;
-      suggestedNamesRef.current = [...suggestedNamesRef.current, name].slice(
-        -50
-      );
-      await handleAddPress({ name });
-    } catch (err) {
-      if (identityRef.current === identity)
-        notify(
-          getApiErrorMessage(err, "Couldn't suggest an item. Try again."),
-          '⚠️'
-        );
-    } finally {
-      setIsSuggesting(false);
-    }
-  }, [canMutateFor, handleAddPress, listId, notify, screenIdentity, token]);
+  const { isSuggesting, suggest } = useSuggestNextItem({
+    token,
+    listId,
+    identity: screenIdentity,
+    isBlocked: () =>
+      !canMutateRef.current ||
+      workspaceModeRef.current !== 'closed' ||
+      isListOptionsOpenRef.current,
+    onSuggestion: (name) => handleAddPress({ name }),
+  });
+  const handleWishRank = async (wish: Wish) => {
+    const opened = await handleAddPress({
+      name: wish.name,
+      description: wish.description ?? '',
+      icon: wish.icon,
+    });
+    if (!opened) return;
+    wishlist.select(null);
+    await workspace.submitMetadata();
+  };
   const handleWorkspaceContentClose = useCallback(() => {
     if (
       deletingListInFlightRef.current ||
@@ -582,10 +563,14 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
       }
     />
   );
+  const fillEmojis = async () => {
+    await fillMissing();
+    await wishlist.reload();
+  };
   const handleFillEmojis = async () => {
     setIsFilling(true);
     try {
-      await fillMissing();
+      await fillEmojis();
     } finally {
       setIsFilling(false);
     }
@@ -601,17 +586,27 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
     workspace.isBusy ||
     detailsOpen ||
     isFilling;
-  const missingEmojiCount = items.filter((item) => !item.icon).length;
+  const missingEmojiCount =
+    items.filter((item) => !item.icon).length +
+    wishlist.wishes.filter((wish) => !wish.icon).length;
   const titleBlock = (
-    <ListTitleBlock
-      title={detailsTitle}
-      icon={listIcon}
-      description={listDescription}
-      loading={isLoadingList}
-      optionsDisabled={optionsDisabled}
-      onOpenOptions={(target) => optionsRef.current?.open(target)}
-      onTitleLayout={nav.onTitleLayout}
-    />
+    <>
+      <ListTitleBlock
+        title={detailsTitle}
+        icon={listIcon}
+        description={listDescription}
+        loading={isLoadingList}
+        optionsDisabled={optionsDisabled}
+        onOpenOptions={(target) => optionsRef.current?.open(target)}
+        onTitleLayout={nav.onTitleLayout}
+      />
+      <ListViewToggle
+        value={wishlist.view}
+        rankedCount={items.length}
+        wishCount={wishlist.wishes.length}
+        onChange={wishlist.setView}
+      />
+    </>
   );
   const renderListItems = () => {
     const showSpinner =
@@ -632,25 +627,22 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
           ref={listRef}
           style={{ flex: 1, minHeight: 0 }}
           itemLayoutAnimation={ROW_TRANSITION}
-          data={showSpinner ? NO_ITEMS : items}
+          data={showSpinner || wishlist.view === 'wishlist' ? NO_ITEMS : items}
           keyExtractor={(item) => item.item_id}
           ListHeaderComponent={titleBlock}
-          ListEmptyComponent={listEmpty}
+          ListEmptyComponent={
+            wishlist.view === 'ranked' ? listEmpty : undefined
+          }
           ListFooterComponent={
-            <WishlistSection
-              wishes={wishes}
-              disabled={
-                !canMutate || workspace.isBusy || workspace.mode !== 'closed'
-              }
-              onRank={(wish) =>
-                void handleAddPress({
-                  name: wish.name,
-                  description: wish.description ?? '',
-                  icon: wish.icon,
-                })
-              }
-              onRemove={(wish) => void removeWish(wish)}
-            />
+            wishlist.view === 'wishlist' ? (
+              <WishlistSection
+                wishlist={wishlist}
+                listTitle={detailsTitle}
+                disabled={
+                  !canMutate || workspace.isBusy || workspace.mode !== 'closed'
+                }
+              />
+            ) : undefined
           }
           contentContainerStyle={{
             paddingBottom:
@@ -685,7 +677,7 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
         onSaveOptions={updateListOptions}
         onOptionsVisibilityChange={setOptionsOpen}
         missingEmojiCount={missingEmojiCount}
-        onFillEmojis={fillMissing}
+        onFillEmojis={fillEmojis}
         deleteDisabled={!canMutate || workspace.isBusy || isDeletingList}
         onOpenProfile={() => navigation.navigate('Profile')}
         onBack={() => navigation.goBack()}
@@ -722,6 +714,8 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
             onStartRanking={handleStartRanking}
             onEditRank={() => void handleEditRank()}
             onEditDetails={() => void leaveEdit()}
+            wishlist={wishlist}
+            onWishRank={(wish) => void handleWishRank(wish)}
           >
             {renderListItems()}
           </ListDetailWorkspaceHost>
@@ -759,7 +753,7 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
           {
             label: 'Suggest next',
             emoji: '✨',
-            onPress: () => void handleSuggestPress(),
+            onPress: () => void suggest(),
             disabled:
               !canMutate ||
               isDeletingList ||

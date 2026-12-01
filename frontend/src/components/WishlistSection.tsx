@@ -1,44 +1,66 @@
 import type React from 'react';
+import { useState } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
-import { Button, Emoji, SectionLabel } from '../design-system/components';
+import Animated from 'react-native-reanimated';
+import { Button, EMOJI_SLIDE, Emoji } from '../design-system/components';
 import type { Wish } from '../services/itemsService';
+import { EmojiPickerModal } from './EmojiPicker';
+import { ItemRowEmoji } from './ListDetailItemRow';
+import type { Wishlist } from './useWishlist';
 
-interface WishlistSectionProps {
-  wishes: Wish[];
+export const WishlistSection: React.FC<{
+  wishlist: Wishlist;
+  listTitle: string;
   disabled: boolean;
-  onRank: (wish: Wish) => void;
-  onRemove: (wish: Wish) => void;
-}
+}> = ({ wishlist, listTitle, disabled }) => {
+  const [iconWish, setIconWish] = useState<Wish | null>(null);
+  const pickIcon = (icon: string | null) => {
+    if (iconWish) void wishlist.setWishIcon(iconWish, icon);
+    setIconWish(null);
+  };
 
-export const WishlistSection: React.FC<WishlistSectionProps> = ({
-  wishes,
-  disabled,
-  onRank,
-  onRemove,
-}) => {
-  if (wishes.length === 0) return null;
+  if (wishlist.wishes.length === 0)
+    return (
+      <View className="mt-4 w-full items-center gap-2 border-2 border-dashed border-card-ink-muted rounded-2xl bg-card-muted px-4 py-8 dark:border-card-ink-muted-dark dark:bg-card-muted-dark">
+        <Emoji symbol="🔖" size={56} />
+        <View className="items-center gap-1">
+          <Text className="text-title-medium font-semibold text-center text-card-ink dark:text-card-ink-dark">
+            Your wishlist is empty
+          </Text>
+          <Text className="text-body-medium text-center text-card-ink-muted dark:text-card-ink-muted-dark">
+            Use Add to wishlist to save something to try later.
+          </Text>
+        </View>
+      </View>
+    );
+
   return (
-    <View className="mt-4">
-      <SectionLabel emoji="🔖" label="Wishlist" className="mb-2 px-1" />
-      {wishes.map((wish) => (
+    <View>
+      {wishlist.wishes.map((wish) => (
         <View
           key={wish.wish_id}
           className="flex-row items-center pl-4 pr-1 py-3 mb-2 min-h-16 rounded-2xl bg-card dark:bg-card-dark"
         >
+          <ItemRowEmoji
+            icon={wish.icon}
+            name={wish.name}
+            disabled={disabled}
+            onPress={() => setIconWish(wish)}
+          />
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel={`${wish.name}, on your wishlist`}
-            accessibilityHint="Opens it to rank"
+            accessibilityHint="Opens details"
             accessibilityState={{ disabled }}
             disabled={disabled}
-            onPress={() => onRank(wish)}
+            onPress={() => wishlist.select(wish)}
             activeOpacity={0.7}
             className="flex-1 min-w-0 flex-row items-center"
           >
-            <View className="w-10 mr-3 items-center">
-              <Emoji symbol={wish.icon ?? '🔖'} size={28} />
-            </View>
-            <View className="flex-1 min-w-0">
+            <Animated.View
+              layout={EMOJI_SLIDE}
+              style={{ flex: 1, minWidth: 0 }}
+            >
               <Text
                 numberOfLines={2}
                 className="text-title-medium font-semibold text-card-ink dark:text-card-ink-dark"
@@ -53,17 +75,34 @@ export const WishlistSection: React.FC<WishlistSectionProps> = ({
                   {wish.description}
                 </Text>
               ) : null}
-            </View>
+            </Animated.View>
           </TouchableOpacity>
           <Button
             title="Remove"
             variant="text"
             disabled={disabled}
             accessibilityLabel={`Remove ${wish.name} from wishlist`}
-            onPress={() => onRemove(wish)}
+            onPress={() => void wishlist.removeWish(wish)}
           />
         </View>
       ))}
+      <EmojiPickerModal
+        visible={iconWish !== null}
+        value={iconWish?.icon ?? null}
+        onSelect={pickIcon}
+        suggestFor={
+          iconWish
+            ? {
+                name: iconWish.name,
+                kind: 'item',
+                description: iconWish.description,
+                listTitle,
+              }
+            : undefined
+        }
+        onRemove={() => pickIcon(null)}
+        onClose={() => setIconWish(null)}
+      />
     </View>
   );
 };

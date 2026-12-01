@@ -12,6 +12,11 @@ export const listItemsCacheKey = (userId: string, listId: string): string =>
 export const listWishesCacheKey = (userId: string, listId: string): string =>
   `cachedListWishes:v1:${userId}:${listId}`;
 
+export type ListView = 'ranked' | 'wishlist';
+
+export const listViewKey = (userId: string, listId: string): string =>
+  `listView:v1:${userId}:${listId}`;
+
 const cacheWrites = new Map<string, Promise<void>>();
 
 export function enqueueListCacheWrite(

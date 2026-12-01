@@ -27,6 +27,10 @@ class WishCreate(ItemBase):
     wish_id: uuid.UUID | None = None
 
 
+class WishUpdate(BaseModel):
+    icon: str | None = Field(..., min_length=1, max_length=16)
+
+
 class ItemUpdate(BaseModel):
     name: str | None = Field(None, min_length=1, max_length=60)
     description: str | None = Field(None, max_length=500)
