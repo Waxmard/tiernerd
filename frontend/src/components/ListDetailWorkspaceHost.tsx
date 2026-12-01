@@ -34,6 +34,7 @@ interface ListDetailWorkspaceHostProps {
   onEditDetails: () => void;
   wishlist: Wishlist;
   onWishRank: (wish: Wish) => void;
+  addToWishlist: boolean;
   children: React.ReactNode;
 }
 
@@ -62,6 +63,7 @@ export const ListDetailWorkspaceHost: React.FC<
   onEditDetails,
   wishlist,
   onWishRank,
+  addToWishlist,
   children,
 }) => {
   const colors = useThemeColors();
@@ -94,6 +96,7 @@ export const ListDetailWorkspaceHost: React.FC<
 
     if (workspace.mode === 'add' || workspace.mode === 'edit') {
       const scoreEdit = rankingMode === 'score' ? workspace.scoreEdit : null;
+      const toWish = workspace.mode === 'add' && addToWishlist;
       return (
         <AddItemContent
           mode={workspace.mode}
@@ -101,7 +104,12 @@ export const ListDetailWorkspaceHost: React.FC<
           onFormChange={workspace.setForm}
           fieldErrors={workspace.fieldErrors}
           isBusy={isBusy}
-          onSubmit={workspace.submitMetadata}
+          wishlistOnly={toWish}
+          onSubmit={
+            toWish
+              ? () => void workspace.submitWish()
+              : workspace.submitMetadata
+          }
           onClose={() => void workspace.requestClose()}
           canEditScore={scoreEdit !== null}
           autoScore={scoreEdit?.autoScore ?? null}
@@ -109,7 +117,7 @@ export const ListDetailWorkspaceHost: React.FC<
           focusField={workspace.focusField}
           listTitle={listTitle}
           onWishlist={
-            workspace.mode === 'add'
+            workspace.mode === 'add' && !toWish
               ? () => void workspace.submitWish()
               : undefined
           }
@@ -187,7 +195,9 @@ export const ListDetailWorkspaceHost: React.FC<
               : workspace.mode === 'edit'
                 ? 'Edit item'
                 : workspace.mode === 'add'
-                  ? 'Add item'
+                  ? addToWishlist
+                    ? 'Add to wishlist'
+                    : 'Add item'
                   : (wishlist.selected?.name ??
                     selectedItem?.name ??
                     'Item details')

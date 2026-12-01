@@ -12,7 +12,8 @@ export const WishlistSection: React.FC<{
   wishlist: Wishlist;
   listTitle: string;
   disabled: boolean;
-}> = ({ wishlist, listTitle, disabled }) => {
+  onAdd: () => void;
+}> = ({ wishlist, listTitle, disabled, onAdd }) => {
   const [iconWish, setIconWish] = useState<Wish | null>(null);
   const pickIcon = (icon: string | null) => {
     if (iconWish) void wishlist.setWishIcon(iconWish, icon);
@@ -21,17 +22,24 @@ export const WishlistSection: React.FC<{
 
   if (wishlist.wishes.length === 0)
     return (
-      <View className="mt-4 w-full items-center gap-2 border-2 border-dashed border-card-ink-muted rounded-2xl bg-card-muted px-4 py-8 dark:border-card-ink-muted-dark dark:bg-card-muted-dark">
-        <Emoji symbol="🔖" size={56} />
+      <TouchableOpacity
+        className="mt-4 w-full items-center gap-2 border-2 border-dashed border-card-ink-muted rounded-2xl bg-card-muted px-4 py-8 dark:border-card-ink-muted-dark dark:bg-card-muted-dark"
+        accessibilityRole="button"
+        accessibilityLabel="Your wishlist is empty. Add something to try later."
+        disabled={disabled}
+        onPress={onAdd}
+        activeOpacity={0.7}
+      >
+        <Emoji symbol="🔖" size={56} dimmed={disabled} />
         <View className="items-center gap-1">
           <Text className="text-title-medium font-semibold text-center text-card-ink dark:text-card-ink-dark">
             Your wishlist is empty
           </Text>
           <Text className="text-body-medium text-center text-card-ink-muted dark:text-card-ink-muted-dark">
-            Use Add to wishlist to save something to try later.
+            Add something to try later.
           </Text>
         </View>
-      </View>
+      </TouchableOpacity>
     );
 
   return (

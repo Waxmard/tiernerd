@@ -36,6 +36,7 @@ export interface AddItemContentProps {
   focusField?: ItemFormField | null;
   listTitle?: string;
   onWishlist?: () => void;
+  wishlistOnly?: boolean;
   editActions?: {
     onRank: () => void;
     onDetails: () => void;
@@ -63,6 +64,7 @@ export function AddItemContent({
   listTitle,
   editActions,
   onWishlist,
+  wishlistOnly = false,
 }: AddItemContentProps) {
   const nameRef = useRef<TextInputInstance>(null);
   const scoreRef = useRef<TextInputInstance>(null);
@@ -76,10 +78,14 @@ export function AddItemContent({
 
   return (
     <BaseModalContent
-      title={isEdit ? 'Edit item' : 'Add item'}
-      emoji={isEdit ? '✏️' : undefined}
+      title={
+        isEdit ? 'Edit item' : wishlistOnly ? 'Add to wishlist' : 'Add item'
+      }
+      emoji={isEdit ? '✏️' : wishlistOnly ? '🔖' : undefined}
       isLoading={isBusy}
-      submitText={isEdit ? 'Save' : 'Add item'}
+      submitText={
+        isEdit ? 'Save' : wishlistOnly ? 'Add to wishlist' : 'Add item'
+      }
       onClose={onClose}
       onSubmit={onSubmit}
     >

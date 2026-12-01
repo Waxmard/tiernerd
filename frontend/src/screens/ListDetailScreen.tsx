@@ -84,6 +84,9 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
     refresh: refreshAfterMutation,
   });
   const wishlist = useWishlist({ userId, token, listId, items, suggestIcon });
+  const listViewRef = useRef(wishlist.view);
+  listViewRef.current = wishlist.view;
+  const [addToWishlist, setAddToWishlist] = useState(false);
   const [isDeletingList, setIsDeletingList] = useState(false);
   const canMutate =
     (itemsLoaded || hasItemsSnapshot) &&
@@ -361,7 +364,7 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
     }
   };
   const handleAddPress = useCallback(
-    async (initial?: Partial<ItemFormDraft>) => {
+    async (initial?: Partial<ItemFormDraft>, toWishlist = false) => {
       const identity = screenIdentity;
       if (deletingListInFlightRef.current || !canMutateFor(identity))
         return false;
@@ -374,6 +377,7 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
         return false;
       setSelectedItemId(null);
       setDismissedDetailsItemId(null);
+      setAddToWishlist(toWishlist);
       openAdd(initial);
       return true;
     },
@@ -387,7 +391,8 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
       !canMutateRef.current ||
       workspaceModeRef.current !== 'closed' ||
       isListOptionsOpenRef.current,
-    onSuggestion: (name) => handleAddPress({ name }),
+    onSuggestion: (name) =>
+      handleAddPress({ name }, listViewRef.current === 'wishlist'),
   });
   const handleWishRank = async (wish: Wish) => {
     const opened = await handleAddPress({
@@ -641,6 +646,7 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
                 disabled={
                   !canMutate || workspace.isBusy || workspace.mode !== 'closed'
                 }
+                onAdd={() => void handleAddPress(undefined, true)}
               />
             ) : undefined
           }
@@ -716,6 +722,7 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
             onEditDetails={() => void leaveEdit()}
             wishlist={wishlist}
             onWishRank={(wish) => void handleWishRank(wish)}
+            addToWishlist={addToWishlist}
           >
             {renderListItems()}
           </ListDetailWorkspaceHost>
@@ -745,11 +752,18 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
         label="Add"
         loading={isLoadingList || isSuggesting || isFilling}
         options={[
-          {
-            label: 'Add item',
-            onPress: () => void handleAddPress(),
-            disabled: addDisabled,
-          },
+          wishlist.view === 'wishlist'
+            ? {
+                label: 'Add to wishlist',
+                emoji: '🔖',
+                onPress: () => void handleAddPress(undefined, true),
+                disabled: addDisabled,
+              }
+            : {
+                label: 'Add item',
+                onPress: () => void handleAddPress(),
+                disabled: addDisabled,
+              },
           {
             label: 'Suggest next',
             emoji: '✨',

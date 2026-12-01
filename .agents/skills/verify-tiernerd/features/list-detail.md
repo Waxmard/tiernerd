@@ -12,7 +12,7 @@ A single list: header, title and description editing, the options sheet, ranking
 - Tapping the title or the description opens the options sheet with that field focused.
 - Ranking mode decides how item rows read: scores mode `<name>, rank <N>, <X> out of 10`, rank mode `<name>, rank <N>`.
 - View toggle: under the title block two tabs, `Ranked · <N>` and `Wishlist · <N>` (labels `Ranked, <N> items` and `Wishlist, <N> items`), switch between the ranked rows and the wishlist. The app remembers per list and per device which view was last open; a list opens on `Ranked` by default. Ranking any new item switches to `Ranked`.
-- Wishlist view: the entries saved with `Add to wishlist` (see `add-and-rank.md`), newest first. A row shows the entry's emoji when it has one (`Change emoji for <name>` opens the picker), its name and description (two lines at most), and a `Remove` button that deletes it at once with no confirm dialog. Tapping a row opens a details sheet titled with the name: the description, an `Item emoji` field, `Rank it` (starts the comparison at once; an empty list saves it as #1), `Remove from wishlist`, and `Close details`. Ranking an item with the same name, in any letter case, takes the entry off the wishlist. An empty wishlist shows the card `Your wishlist is empty`.
+- Wishlist view: the entries saved with `Add to wishlist` (see `add-and-rank.md`), newest first. A row shows the entry's emoji when it has one (`Change emoji for <name>` opens the picker), its name and description (two lines at most), and a `Remove` button that deletes it at once with no confirm dialog. Tapping a row opens a details sheet titled with the name: the description, an `Item emoji` field, `Rank it` (starts the comparison at once; an empty list saves it as #1), `Remove from wishlist`, and `Close details`. Ranking an item with the same name, in any letter case, takes the entry off the wishlist. An empty wishlist shows the card button `Your wishlist is empty. Add something to try later.`, which opens the wishlist-only `Add to wishlist` sheet. On this view the `Add` menu offers `Add to wishlist` instead of `Add item`; saving keeps the screen on the Wishlist view.
 - Delete list: confirms, deletes the list with its items and wishlist, and returns to Home.
 
 ## How to get to it (user POV)
@@ -20,7 +20,7 @@ A single list: header, title and description editing, the options sheet, ranking
 - Home → tap a list card (`<title>, <N> items`).
 - Home → `Create` → `New list` → type a title → `Create` → add a first item (the app opens the new list).
 - A relaunch may reopen the last open list (session restore); `Back` leaves it.
-- Open a list, `Add` → `Add item` → type a name → `Add to wishlist`, then tap the `Wishlist` tab. `Suggest next` → `Add to wishlist` does the same (see `emoji-and-ai.md`).
+- Open a list, `Add` → `Add item` → type a name → `Add to wishlist`, then tap the `Wishlist` tab. On the `Wishlist` tab, tap the empty card or `Add` → `Add to wishlist`. `Suggest next` → `Add to wishlist` does the same (see `emoji-and-ai.md`).
 
 Precondition for every bullet below: a list `Verify A` exists (create it through `lists-home.md`) and is open.
 
