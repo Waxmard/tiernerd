@@ -1,5 +1,3 @@
-"""Tests for list_service module - pure function unit tests."""
-
 import uuid
 from datetime import datetime
 

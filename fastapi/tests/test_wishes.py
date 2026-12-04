@@ -1,5 +1,3 @@
-"""Tests for wishlist endpoints."""
-
 import uuid
 
 from httpx import AsyncClient

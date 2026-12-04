@@ -1,5 +1,3 @@
-"""Tests for CRUD operations."""
-
 import pytest
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession

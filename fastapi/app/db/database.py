@@ -30,7 +30,6 @@ SessionLocal = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSe
 
 
 async def get_db() -> AsyncGenerator[AsyncSession]:
-    """Dependency that yields db sessions."""
     async with SessionLocal() as session:
         try:
             yield session

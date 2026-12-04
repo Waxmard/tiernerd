@@ -1,5 +1,3 @@
-"""List-related business logic."""
-
 from typing import Any
 
 from app.db.models import Item as ItemModel

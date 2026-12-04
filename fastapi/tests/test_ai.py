@@ -1,5 +1,3 @@
-"""Tests for the AI emoji suggestion endpoint and service."""
-
 from typing import Any
 
 import pytest

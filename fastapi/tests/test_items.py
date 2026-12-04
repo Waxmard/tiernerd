@@ -1,5 +1,3 @@
-"""Tests for item endpoints."""
-
 import uuid
 from datetime import UTC, datetime
 
@@ -50,8 +48,6 @@ async def _put_manual_rating(
 
 
 class TestCreateItem:
-    """Tests for creating items endpoint."""
-
     async def test_create_first_item_success(
         self,
         client: AsyncClient,
@@ -155,8 +151,6 @@ class TestCreateItem:
 
 
 class TestUpdateItem:
-    """Tests for updating items endpoint."""
-
     async def test_update_item_success(
         self,
         client: AsyncClient,
@@ -474,8 +468,6 @@ class TestUpdateItem:
 
 
 class TestDeleteItem:
-    """Tests for deleting items endpoint."""
-
     async def test_delete_item_success(
         self,
         client: AsyncClient,
@@ -554,8 +546,6 @@ class TestDeleteItem:
 
 
 class TestItemCreateValidation:
-    """Tests for item creation validation."""
-
     async def test_names_trim_and_casefold_across_list(
         self, client: AsyncClient, test_list: ListModel, auth_headers: dict
     ) -> None:

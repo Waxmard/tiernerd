@@ -1,5 +1,3 @@
-"""Tests for user endpoints and CRUD operations."""
-
 import logging
 import uuid
 from datetime import UTC
@@ -23,8 +21,6 @@ from app.settings import get_settings
 
 
 class TestReadCurrentUser:
-    """Tests for reading current user endpoint."""
-
     async def test_read_current_user_success(
         self, client: AsyncClient, test_user: User, auth_headers: dict
     ):
@@ -99,8 +95,6 @@ class TestReadCurrentUser:
 
 
 class TestGoogleLogin:
-    """Tests for Google ID token login."""
-
     @staticmethod
     def _patch_verifier(monkeypatch, claims):
         monkeypatch.setattr(get_settings(), "GOOGLE_CLIENT_ID", "test-client-id")

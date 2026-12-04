@@ -1,5 +1,3 @@
-"""Ranking and score assignment business logic."""
-
 import uuid
 from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime
