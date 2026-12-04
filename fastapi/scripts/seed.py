@@ -1,11 +1,4 @@
 #!/usr/bin/env python3
-"""
-Database seed script for local development.
-
-Creates dev users for testing.
-Run with: make reset
-"""
-
 import asyncio
 import sys
 from pathlib import Path
@@ -36,7 +29,6 @@ DEV_USERS = [
 
 
 async def clear_database(session: AsyncSession) -> None:
-    """Clear all data from the database."""
     await session.execute(text("DELETE FROM items"))
     await session.execute(text("DELETE FROM lists"))
     await session.execute(text("DELETE FROM users"))
@@ -45,7 +37,6 @@ async def clear_database(session: AsyncSession) -> None:
 
 
 async def seed_users(session: AsyncSession) -> None:
-    """Create dev users if they don't exist."""
     for user_data in DEV_USERS:
         result = await session.execute(
             select(User).where(User.email == user_data["email"])

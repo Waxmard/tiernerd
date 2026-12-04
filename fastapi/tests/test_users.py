@@ -28,7 +28,6 @@ class TestReadCurrentUser:
     async def test_read_current_user_success(
         self, client: AsyncClient, test_user: User, auth_headers: dict
     ):
-        """Test reading current user info when authenticated."""
         response = await client.get("/api/users/me", headers=auth_headers)
         assert response.status_code == 200
         data = response.json()
@@ -58,7 +57,6 @@ class TestReadCurrentUser:
         assert response.headers["WWW-Authenticate"] == "Bearer"
 
     async def test_read_current_user_token_missing_subject(self, client: AsyncClient):
-        """Test reading current user with token missing 'sub' claim."""
         from datetime import datetime, timedelta
 
         from jose import jwt

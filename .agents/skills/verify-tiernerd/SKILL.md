@@ -86,7 +86,7 @@ Close the tab (`browser.close({ name: 'verify' })`), then run `make verify-down`
 
 ## Feature map
 
-[features/README.md](features/README.md) indexes one file per feature area. Its Source map says which feature file a changed source file is driven with (see When to run). Update the feature file matching a change in the same change when behavior or labels move. `make feature-map` (also in `make ci` and the pre-commit hook) fails when a file is missing from the index, a `.tsx` file under `frontend/src` or a `use*.ts` hook in `frontend/src/components` is missing from the Source map, or an `` `aria/…` `` label no longer exists in `frontend/src`.
+[features/README.md](features/README.md) indexes one file per feature area. Its Source map says which feature file a changed source file is driven with (see When to run). Update the feature file matching a change in the same change when behavior or labels move. `make feature-map` (also in `make ci` and the pre-commit hook) enforces the index, Source map and selector labels.
 
 ## Upkeep
 

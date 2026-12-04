@@ -15,7 +15,6 @@ def create_mock_item(
     name: str,
     position: str = "a0",
 ) -> ItemModel:
-    """Create a mock item for testing."""
     return ItemModel(
         item_id=uuid.uuid4(),
         list_id=uuid.uuid4(),
@@ -56,10 +55,7 @@ class TestGetItemsBestFirst:
 
 
 class TestBuildListSimpleResponse:
-    """Tests for build_list_simple_response function."""
-
     def test_build_simple_response_with_none_values(self):
-        """Test building simple response with None counts."""
 
         class MockList:
             list_id = uuid.uuid4()

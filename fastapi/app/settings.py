@@ -5,8 +5,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    """Application settings."""
-
     APP_ENV: str = "development"
     DEBUG: bool = True
     SECRET_KEY: str
@@ -31,5 +29,4 @@ class Settings(BaseSettings):
 
 @functools.lru_cache(maxsize=1)
 def get_settings() -> Settings:
-    """Read application settings once and share the instance."""
     return Settings()

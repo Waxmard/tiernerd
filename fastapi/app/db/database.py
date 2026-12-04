@@ -30,14 +30,7 @@ SessionLocal = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSe
 
 
 async def get_db() -> AsyncGenerator[AsyncSession]:
-    """
-    Dependency function that yields db sessions.
-
-    Usage:
-        @app.get("/users/")
-        async def get_users(db: AsyncSession = Depends(get_db)):
-            ...
-    """
+    """Dependency that yields db sessions."""
     async with SessionLocal() as session:
         try:
             yield session
@@ -50,7 +43,6 @@ async def get_db() -> AsyncGenerator[AsyncSession]:
 
 
 async def create_tables() -> None:
-    """Create all database tables and seed dev users."""
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 

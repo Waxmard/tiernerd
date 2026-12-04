@@ -59,7 +59,6 @@ class TestCreateItem:
         auth_headers: dict,
         test_db: AsyncSession,
     ):
-        """Test creating first item in an empty list."""
         response = await client.post(
             "/api/items/",
             params={"list_id": str(test_list.list_id)},
@@ -116,7 +115,6 @@ class TestCreateItem:
     async def test_create_item_unauthenticated(
         self, client: AsyncClient, test_list: ListModel
     ):
-        """Test creating item without authentication fails."""
         response = await client.post(
             "/api/items/",
             params={"list_id": str(test_list.list_id)},
@@ -130,7 +128,6 @@ class TestCreateItem:
     async def test_create_item_list_not_found(
         self, client: AsyncClient, auth_headers: dict
     ):
-        """Test creating item in non-existent list fails."""
         response = await client.post(
             "/api/items/",
             params={"list_id": str(uuid.uuid4())},
@@ -145,7 +142,6 @@ class TestCreateItem:
     async def test_create_item_wrong_user_list(
         self, client: AsyncClient, test_list: ListModel, auth_headers_user2: dict
     ):
-        """Test creating item in another user's list fails."""
         response = await client.post(
             "/api/items/",
             params={"list_id": str(test_list.list_id)},
@@ -212,7 +208,6 @@ class TestUpdateItem:
     async def test_update_item_unauthenticated(
         self, client: AsyncClient, test_item: ItemModel
     ):
-        """Test updating item without authentication fails."""
         response = await client.put(
             f"/api/items/items/{test_item.item_id}",
             json={
@@ -222,7 +217,6 @@ class TestUpdateItem:
         assert response.status_code == 401
 
     async def test_update_item_not_found(self, client: AsyncClient, auth_headers: dict):
-        """Test updating non-existent item fails."""
         import uuid
 
         fake_id = uuid.uuid4()
@@ -238,7 +232,6 @@ class TestUpdateItem:
     async def test_update_item_wrong_user(
         self, client: AsyncClient, test_item: ItemModel, auth_headers_user2: dict
     ):
-        """Test updating another user's item fails."""
         response = await client.put(
             f"/api/items/items/{test_item.item_id}",
             json={
@@ -539,12 +532,10 @@ class TestDeleteItem:
     async def test_delete_item_unauthenticated(
         self, client: AsyncClient, test_item: ItemModel
     ):
-        """Test deleting item without authentication fails."""
         response = await client.delete(f"/api/items/items/{test_item.item_id}")
         assert response.status_code == 401
 
     async def test_delete_item_not_found(self, client: AsyncClient, auth_headers: dict):
-        """Test deleting non-existent item fails."""
         import uuid
 
         fake_id = uuid.uuid4()
@@ -556,7 +547,6 @@ class TestDeleteItem:
     async def test_delete_item_wrong_user(
         self, client: AsyncClient, test_item: ItemModel, auth_headers_user2: dict
     ):
-        """Test deleting another user's item fails."""
         response = await client.delete(
             f"/api/items/items/{test_item.item_id}", headers=auth_headers_user2
         )

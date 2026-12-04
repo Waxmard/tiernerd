@@ -6,12 +6,10 @@ from app.db.models import Item as ItemModel
 
 
 def get_items_best_first(items: list[ItemModel]) -> list[ItemModel]:
-    """Order items by descending position."""
     return sorted(items, key=lambda i: i.position, reverse=True)
 
 
 def build_list_simple_response(row: tuple[Any, ...]) -> dict[str, Any]:
-    """Build a ListSimple response from a (ListModel, item_count) row."""
     list_obj = row[0]
     item_count = row[1] or 0
     return {

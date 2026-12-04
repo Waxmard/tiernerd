@@ -63,7 +63,7 @@ uv sync                           # Install dependencies
 uv sync --group dev               # Install with dev dependencies
 
 # Code quality
-uv run ruff check app/ tests/     # Lint (rules: E, F, I, B, UP, SIM, RUF, PL, S)
+uv run ruff check app/ tests/     # Lint
 uv run ruff check app/ --fix      # Lint + autofix
 uv run ruff format app/           # Format
 uv run mypy app/                  # Type check
@@ -82,12 +82,7 @@ uv run pytest --cov=app --cov-report=term-missing   # Run with coverage
 
 To build and install a standalone iOS Release app, meet the [frontend prerequisites](frontend/README.md#prerequisites) and configure Apple team `48TY2FP59S` for signing. Run from the repository root:
 
-```bash
-make ios                          # build, install and launch on Gengar Phone
-make ios IOS_DEVICE="Other Phone" # choose another paired device
-```
-
-The command uses development Google OAuth client IDs by default. Override the iOS client with `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` (bundle ID `com.maxwellward.tiernerd`) and the web client with `EXPO_PUBLIC_GOOGLE_CLIENT_ID`, which must match the backend's `GOOGLE_CLIENT_ID`. Read the [standalone procedure](frontend/README.md#option-1-standalone-ios-release-physical-iphone) before replacing an installed app. `npm run ios` remains the separate Expo development command.
+See the [standalone procedure](frontend/README.md#option-1-standalone-ios-release-physical-iphone) before replacing an installed app; `make ios` builds, installs and launches it. `npm run ios` remains the separate Expo development command.
 
 For a local TestFlight upload, run `make testflight`; see [Deploys & Releases](CONTRIBUTING.md#deploys--releases) for the trigger, build numbering, and signing credentials.
 
@@ -113,7 +108,7 @@ npm run typecheck                 # TypeScript check
 
 The default backend for frontend work is the deployed dev API — no local containers. `make ios` and TestFlight builds target `https://tiernerd-api-dev-1015723670625.us-east1.run.app` by default; override `EXPO_PUBLIC_API_URL` to point at another public HTTPS API.
 
-`make ios` deploys the dev backend while it builds and installs the app only after the deploy succeeds or is skipped. It skips the deploy when a fingerprint of the backend inputs (`app/`, `scripts/`, `pyproject.toml`, `uv.lock`, `Dockerfile`, `cloudbuild.yaml`, `cloud/env.dev.yaml`) matches the last successful deploy. Without that step the app under test is local JavaScript against whatever code dev happens to be running, which is how a stale dev backend once surfaced as an app bug. `SKIP_DEPLOY=1` builds without deploying, and pointing `EXPO_PUBLIC_API_URL` at another API skips it too. A local `make testflight` deploys the same way; hosted release uploads and simulator smoke runs skip it because CI sets `CI`.
+`make ios` deploys the dev backend while it builds and installs the app only after the deploy succeeds or is skipped. It skips the deploy when the backend inputs are unchanged, because testing local JavaScript against a stale dev backend once surfaced as an app bug; see `scripts/deploy-backend-if-needed.sh` for the skip conditions. A local `make testflight` deploys the same way.
 
 The dev Cloud Run service has a service-level minimum of one instance to reduce cold starts. This is separate from the deploy recipe's revision-level `--min-instances 0` and incurs ongoing idle costs (estimated at $9.72/month before free-tier credits and active traffic).
 
@@ -147,7 +142,7 @@ psql -h localhost -p 55432 -U tiernerd tiernerd
 
 ### Backend Structure (`fastapi/app/`)
 
-- `api/endpoints/` — Route handlers (users, lists, items, ai)
+- `api/endpoints/` — Route handlers (users, lists, items, wishes, ai)
 - `services/` — Business logic (auth/JWT, list, ranking placement, AI suggestions, photo uploads)
 - `core/` — Pure utilities (constants, fractional index, rounding)
 - `crud/` — Database operations
@@ -155,7 +150,7 @@ psql -h localhost -p 55432 -U tiernerd tiernerd
 - `schemas/` — Pydantic request/response models
 - `settings.py` — Configuration via pydantic-settings
 
-Module boundaries enforced by [tach](https://docs.gauge.sh/) (`fastapi/tach.toml`). Layering: `main → api → services → crud → db`. `api` may also call `crud` directly (endpoint handlers use `crud_*` helpers); this is intentional, not a violation. `core` is a pure leaf (constants, fractional_index, rounding) reachable from `api`/`services`/`crud`/`schemas`. `schemas`/`settings` are cross-cutting. Run `make backend-boundaries` (or `uv run tach check` in `fastapi/`) to verify.
+Module boundaries are enforced by tach (`fastapi/tach.toml`); `api` calling `crud` directly is intentional. Run `make backend-boundaries`.
 
 ### Frontend Structure (`frontend/src/`)
 
@@ -163,7 +158,7 @@ Module boundaries enforced by [tach](https://docs.gauge.sh/) (`fastapi/tach.toml
 - `config/` — API endpoint configuration
 - `screens/` — Screen components (Login, Home, ListDetail, Profile)
 - `navigation/` — React Navigation stack setup
-- `providers/` — Context providers (AuthContext)
+- `providers/` — Context providers (auth, theme, sync, notifications)
 - `design-system/` — Reusable components and design tokens
 - `services/` — API, sign-in and cache services
 - `utils/` — Shared utilities
@@ -174,18 +169,18 @@ Module boundaries enforced by [tach](https://docs.gauge.sh/) (`fastapi/tach.toml
 - **Frontend**: Context API for state, token-based design system, TypeScript strict mode
 - **Items**: Ordered via Base-62 fractional index `position` column (`app/core/fractional_index.py`)
 - **Offline**: The client keeps an AsyncStorage outbox (`frontend/src/services/syncQueue.ts`) and cache (`localLibrary.ts`); creates accept client-generated `list_id`/`item_id`
-- **Ranking**: The client runs the binary search; `PUT /api/lists/{id}/ranking` stores the chosen gap in `app/services/ranking.py`
+- **Ranking**: see [fastapi/README.md](fastapi/README.md#ranking)
 
 ### Database
 
 - PostgreSQL with async (asyncpg)
 - UUID primary keys throughout
-- Fresh schemas use `Base.metadata.create_all` (`app/db/database.py`, `scripts/seed.py`) — no Alembic. Startup (`create_tables`) runs `create_all` only: no startup migrations, so apply schema changes to existing databases by hand and do not wipe application data.
+- Fresh schemas use `Base.metadata.create_all` (`app/db/database.py`, `scripts/seed.py`) — no Alembic; apply schema changes by hand and never wipe application data (see [fastapi/README.md](fastapi/README.md#schema-changes)).
 
 ## Development Notes for AI Agents
 
 - Google is the only sign-in method: the client obtains a Google ID token and exchanges it at `POST /api/users/google`.
-- Items are created only once ranked: `POST /api/items/?list_id=` carries the ranking `gap`, and a re-rank stores its gap via `PUT /api/lists/{id}/ranking`. Comparisons in progress live only in client memory.
+- Items are created only once ranked; see [fastapi/README.md](fastapi/README.md#ranking). Comparisons in progress live only in client memory.
 - API endpoints are prefixed with `/api/`.
 - Do **not** run `npm run ios` or `npx expo start` — the user runs these in a separate terminal. `make verify-up` is the exception: it starts its own Metro on port 8082 and a throwaway backend, and `make verify-down` stops them. `make verify-ai-login` is the user's command.
 - Do **not** run `make cloud-deploy` by hand unless asked — it always mutates shared cloud state. See [Cloud Dev Loop](#cloud-dev-loop-cloud-run--neon) for when `make ios` deploys.
