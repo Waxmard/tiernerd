@@ -2,16 +2,7 @@
 
 ## Project Overview
 
-Monorepo: React Native/Expo frontend (`frontend/`), FastAPI backend (`fastapi/`). Product overview in [README.md](README.md).
-
-## Repo Layout
-
-- `fastapi/` — Python backend (uv, pyproject.toml, Dockerfile, Makefile)
-- `frontend/` — React Native/Expo app (package.json, biome)
-- `scripts/` — repo-wide tooling (line-limit check, iOS and TestFlight builds)
-- `.agents/skills/verify-tiernerd/` — browser verification skill and feature map
-- `/package.json` — root dev-tooling only (lefthook). Not a JS project.
-- `lefthook.yml` — git hooks (biome for frontend, ruff for backend)
+Monorepo: React Native/Expo frontend (`frontend/`), FastAPI backend (`fastapi/`). Product overview in [README.md](README.md). The root `package.json` is dev tooling only (lefthook), not a JS project.
 
 ## First-Time Setup
 
@@ -140,28 +131,7 @@ psql -h localhost -p 55432 -U tiernerd tiernerd
 
 ## Architecture
 
-### Backend Structure (`fastapi/app/`)
-
-- `api/endpoints/` — Route handlers (users, lists, items, wishes, ai)
-- `services/` — Business logic (auth/JWT, list, ranking placement, AI suggestions, photo uploads)
-- `core/` — Pure utilities (constants, fractional index, rounding)
-- `crud/` — Database operations
-- `db/` — SQLAlchemy models and async database setup
-- `schemas/` — Pydantic request/response models
-- `settings.py` — Configuration via pydantic-settings
-
 Module boundaries are enforced by tach (`fastapi/tach.toml`); `api` calling `crud` directly is intentional. Run `make backend-boundaries`.
-
-### Frontend Structure (`frontend/src/`)
-
-- `components/` — Screen-level components and workspace hooks
-- `config/` — API endpoint configuration
-- `screens/` — Screen components (Login, Home, ListDetail, Profile)
-- `navigation/` — React Navigation stack setup
-- `providers/` — Context providers (auth, theme, sync, notifications)
-- `design-system/` — Reusable components and design tokens
-- `services/` — API, sign-in and cache services
-- `utils/` — Shared utilities
 
 ### Key Patterns
 
