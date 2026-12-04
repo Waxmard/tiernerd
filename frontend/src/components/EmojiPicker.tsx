@@ -113,10 +113,10 @@ function EmojiPickerContent({
               accessibilityState={{ selected: emoji === value }}
               onPress={() => onSelect(emoji)}
               className={[
-                'w-12 h-12 items-center justify-center rounded-[10px] border border-control dark:border-control-dark',
+                'w-12 h-12 items-center justify-center rounded-[10px] border',
                 emoji === value
-                  ? 'bg-accent-tint dark:bg-accent-tint-dark'
-                  : 'bg-surface dark:bg-surface-dark',
+                  ? 'border-accent dark:border-accent-dark bg-accent-tint dark:bg-accent-tint-dark'
+                  : 'border-control dark:border-control-dark bg-surface dark:bg-surface-dark',
               ].join(' ')}
             >
               <Emoji symbol={emoji} size={28} />
@@ -168,8 +168,10 @@ function EmojiPickerContent({
               accessibilityState={{ selected }}
               onPress={() => onSelect(entry.emoji)}
               className={[
-                'h-12 items-center justify-center rounded-[10px]',
-                selected ? 'bg-accent-tint dark:bg-accent-tint-dark' : '',
+                'h-12 items-center justify-center rounded-[10px] border',
+                selected
+                  ? 'border-accent dark:border-accent-dark bg-accent-tint dark:bg-accent-tint-dark'
+                  : 'border-transparent',
               ].join(' ')}
             >
               <Emoji symbol={entry.emoji} size={28} />

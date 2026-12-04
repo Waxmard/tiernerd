@@ -165,7 +165,7 @@ export const CreateListContent = forwardRef<
       emoji={view === 'overview' ? '📋' : view === 'description' ? '📝' : '🏆'}
       title={
         view === 'overview'
-          ? 'Create New List'
+          ? 'Create new list'
           : view === 'description'
             ? 'Description'
             : 'Ranking mode'

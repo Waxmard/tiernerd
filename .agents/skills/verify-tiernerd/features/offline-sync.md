@@ -24,7 +24,7 @@ There is no screen for it. A user meets it by changing data while the server is 
 - Click `aria/Cancel` → the sheet closes and Home lists a row `Queued A, 0 items`, although the server never saw it.
 - `tab.waitForText('Unable to reach the server. Check your connection and try again.')` → the toast shows (it comes from Home's background refresh), and Home still lists `Queued A, 0 items` with no `Couldn't load your lists` card.
 - Read the outbox from the page's storage: `await tab.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([key]) => key.startsWith('outbox:v1:'))))` → one entry whose JSON text contains `"kind":"list.create"` and `Queued A`.
-- AI is not queued: click `aria/Create`, click `aria/Suggest list` → after up to 10 seconds the toast `Unable to reach the server. Check your connection and try again.` shows and no `Create New List` sheet opens.
+- AI is not queued: click `aria/Create`, click `aria/Suggest list` → after up to 10 seconds the toast `Unable to reach the server. Check your connection and try again.` shows and no `Create new list` sheet opens.
 - Restore the server: `kill -CONT "$BACKEND_PID"`, then `tab.reload()` and wait for `My lists` → the page reloads on Home.
 - Flush proof: `for i in $(seq 30); do curl -s -H "Authorization: Bearer $(cat .verify/token)" "$API_URL/api/lists/" | grep -q "Queued A" && break; sleep 1; done; curl -s -H "Authorization: Bearer $(cat .verify/token)" "$API_URL/api/lists/" | jq '.[] | {title}'` → `Queued A` is returned by the server; Home still lists `Queued A, 0 items`; the outbox read above now shows the `outbox:v1:` value as `[]`.
 

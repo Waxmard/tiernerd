@@ -88,6 +88,7 @@ export const WishlistSection: React.FC<{
           <Button
             title="Remove"
             variant="text"
+            textClassName="text-card-accent dark:text-card-accent-dark"
             disabled={disabled}
             accessibilityLabel={`Remove ${wish.name} from wishlist`}
             onPress={() => void wishlist.removeWish(wish)}

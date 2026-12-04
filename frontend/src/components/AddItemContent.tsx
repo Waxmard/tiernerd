@@ -227,7 +227,7 @@ export function AddItemContent({
                 icon={<Emoji symbol="🔎" size={18} />}
               />
               <Button
-                title="Delete Item"
+                title="Delete item"
                 variant="text"
                 onPress={editActions.onDelete}
                 disabled={isBusy}

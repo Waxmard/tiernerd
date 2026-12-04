@@ -28,13 +28,13 @@ export const ListViewToggle: React.FC<{
           accessibilityLabel={`${label}, ${count} ${count === 1 ? 'item' : 'items'}`}
           onPress={() => onChange(view)}
           className={`flex-1 min-h-11 items-center justify-center rounded-full${
-            selected ? ' bg-accent dark:bg-accent-dark' : ''
+            selected ? ' bg-card-accent dark:bg-card-accent-dark' : ''
           }`}
         >
           <Text
             className={`text-body-medium font-semibold ${
               selected
-                ? 'text-on-accent dark:text-on-accent-dark'
+                ? 'text-white'
                 : 'text-card-ink-muted dark:text-card-ink-muted-dark'
             }`}
           >

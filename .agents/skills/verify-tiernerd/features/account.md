@@ -24,12 +24,12 @@ Sign-in gate, session restore, the Profile screen (appearance, workspace backgro
 ## Driving it in the browser
 
 - Session restore: `tab.reload()`, then `tab.waitForText('My lists')` → the app is signed in with no gate ("Google sign-in is only available on iOS." absent), and `curl -s -H "Authorization: Bearer $(cat .verify/token)" "$API_URL/api/users/me"` returns `dev@tiernerd.com` in `email`.
-- `aria/Open profile` → `tab.waitForText('Workspace background')`, and the page contains `Profile`, `devuser`, `dev@tiernerd.com`, `Appearance`, and a `Sign out` button (its text reads "Sign Out").
+- `aria/Open profile` → `tab.waitForText('Workspace background')`, and the page contains `Profile`, `devuser`, `dev@tiernerd.com`, `Appearance`, and a `Sign out` button (its text reads "Sign out").
 - `aria/Dark` → screenshot shows the dark scheme with ✓ next to "Dark"; repeat with `aria/Light` (light scheme, ✓ next to "Light") and `aria/System` (✓ next to "System").
 - `aria/Dark`, then `tab.reload()` and `tab.waitForText('Workspace background')` (a reload reopens the screen it was on, so Profile returns) → the ✓ is still on "Dark" and the page is dark (the preference survives a reload); `aria/System` restores the default.
 - `aria/Dusk` → ✓ next to "Dusk" and the screenshot's backdrop differs from the `Ridgeline` one; repeat for `aria/Meadow` and `aria/Shore`, then `aria/Ridgeline` → ✓ back on "Ridgeline".
 - `aria/Solid` → ✓ next to "Solid", the backdrop is a plain canvas, and the "Background opacity" section is gone; `aria/Ridgeline` → the section returns.
-- Background opacity: with `Ridgeline` selected, scroll the slider (`[role="slider"]`, label "Background opacity") into view with `tab.evaluate`, read its rect, and click near its right end with `tab.clickAt` → screenshot shows the backdrop at a different strength, and `tiernerd.workspaceAppearance` in `localStorage` holds the new `backgroundOpacity`. `tab.reload()` and `tab.waitForText('Workspace background')` → the thumb is in the same place.
+- Background opacity: with `Ridgeline` selected, scroll the slider (`[role="slider"]`, label "Background opacity") into view with `tab.evaluate`, read its rect, and click near its right end (max is 80%; stored value never exceeds 0.8) with `tab.clickAt` → screenshot shows the backdrop at a different strength, and `tiernerd.workspaceAppearance` in `localStorage` holds the new `backgroundOpacity`. `tab.reload()` and `tab.waitForText('Workspace background')` → the thumb is in the same place.
 - `aria/Sign out` → no confirmation; the gate appears: `tab.waitForText('Google sign-in is only available on iOS.')` and the page contains `TierNerd`; `authToken` and `userData` are gone from `localStorage`. `tab.reload()` → still the gate (the stored session is gone).
 - Restore the seeded session after the sign-out bullet: re-run the seed snippet from `README.md` → Home shows `My lists` again.
 

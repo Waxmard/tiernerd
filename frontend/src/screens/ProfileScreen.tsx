@@ -32,6 +32,7 @@ import type {
   ThemePreference,
   WorkspaceBackground,
 } from '../services/themePreference';
+import { MAX_BACKGROUND_OPACITY } from '../services/themePreference';
 import { confirmDestructive } from '../utils/confirm';
 
 type ProfileScreenProps = RootStackScreenProps<'Profile'>;
@@ -346,7 +347,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     accessibilityLabel="Background opacity"
                     style={{ flex: 1, height: 40 }}
                     minimumValue={0}
-                    maximumValue={100}
+                    maximumValue={MAX_BACKGROUND_OPACITY * 100}
                     step={5}
                     value={Math.round(
                       workspaceAppearance.backgroundOpacity * 100
@@ -379,7 +380,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             >
               <Emoji symbol="👋" size={20} />
               <Text className="text-label-large text-card-ink dark:text-card-ink-dark font-semibold flex-1 ml-4">
-                Sign Out
+                Sign out
               </Text>
               <Ionicons
                 name="chevron-forward"

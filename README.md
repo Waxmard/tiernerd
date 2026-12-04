@@ -50,7 +50,7 @@ Choose **Ranked positions** or **Scores out of 10** when creating a list; ranked
 
 To rank an item, choose the better item in each comparison. **Undo last answer** takes back your last choice. The rank saves when the comparisons finish; the first item in an empty list saves immediately.
 
-Select an item to see its description, image, rank and, in score lists, its score. **Edit** changes its details. **Re-rank** runs the comparisons again and keeps the old rank until they finish. **Delete Item** removes it after confirmation.
+Select an item to see its description, image, rank and, in score lists, its score. **Edit** changes its details. **Re-rank** runs the comparisons again and keeps the old rank until they finish. **Delete item** removes it after confirmation.
 
 A new item is added only when its comparisons finish. Leaving them early (**Discard item**, closing or swiping down the sheet) discards it, and a notification says it wasn't added. A ranking in progress survives the app going to the background, not the app being closed. Cancelling a **Re-rank** asks first and keeps the old rank.
 

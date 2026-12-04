@@ -77,7 +77,7 @@ export function ItemDetailContent({
               icon={<Emoji symbol="✏️" size={18} />}
             />
             <Button
-              title="Delete Item"
+              title="Delete item"
               variant="text"
               onPress={onDelete}
               disabled={actionsBlocked}

@@ -641,9 +641,9 @@ export function useItemWorkspace({
       if (!beginBusy()) return;
       try {
         const confirmed = await confirmDestructive(
-          'Delete Item',
+          'Delete item',
           `Delete "${item.name}"? This cannot be undone.`,
-          'Delete Item'
+          'Delete item'
         );
         if (!confirmed) return;
         const outcome = await removeItem(activeUserId, item.item_id);
