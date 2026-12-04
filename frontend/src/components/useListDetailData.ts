@@ -29,6 +29,8 @@ import {
   type ListDetailLifecycle,
   listItemsCacheKey,
   listsCacheKey,
+  listViewKey,
+  listWishesCacheKey,
   parseCachedListItems,
   parseCachedLists,
   sortListsByRecency,
@@ -168,9 +170,14 @@ export function useListDetailData({
   const removeCachedItems = useCallback(
     (lifecycle: ListDetailLifecycle, version: number) => {
       if (!lifecycle.userId) return Promise.resolve();
-      const key = listItemsCacheKey(lifecycle.userId, lifecycle.listId);
+      const { userId, listId } = lifecycle;
+      const key = listItemsCacheKey(userId, listId);
       return queueCacheWork(lifecycle, key, version, () =>
-        AsyncStorage.removeItem(key)
+        AsyncStorage.multiRemove([
+          key,
+          listWishesCacheKey(userId, listId),
+          listViewKey(userId, listId),
+        ])
       );
     },
     [queueCacheWork]
