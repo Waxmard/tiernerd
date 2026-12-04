@@ -166,49 +166,6 @@ class TestCreateItem:
         assert response.status_code == 404
 
 
-class TestReadItem:
-    """Tests for reading a specific item endpoint."""
-
-    async def test_read_item_success(
-        self,
-        client: AsyncClient,
-        test_item: ItemModel,
-        auth_headers: dict,
-    ):
-        response = await client.get(
-            f"/api/items/items/{test_item.item_id}", headers=auth_headers
-        )
-        assert response.status_code == 200
-        data = response.json()
-        assert str(data["item_id"]) == str(test_item.item_id)
-        assert data["name"] == test_item.name
-        assert data["description"] == test_item.description
-
-    async def test_read_item_unauthenticated(
-        self, client: AsyncClient, test_item: ItemModel
-    ):
-        """Test reading item without authentication fails."""
-        response = await client.get(f"/api/items/items/{test_item.item_id}")
-        assert response.status_code == 401
-
-    async def test_read_item_not_found(self, client: AsyncClient, auth_headers: dict):
-        """Test reading non-existent item fails."""
-        import uuid
-
-        fake_id = uuid.uuid4()
-        response = await client.get(f"/api/items/items/{fake_id}", headers=auth_headers)
-        assert response.status_code == 404
-
-    async def test_read_item_wrong_user(
-        self, client: AsyncClient, test_item: ItemModel, auth_headers_user2: dict
-    ):
-        """Test reading another user's item fails."""
-        response = await client.get(
-            f"/api/items/items/{test_item.item_id}", headers=auth_headers_user2
-        )
-        assert response.status_code == 404
-
-
 class TestUpdateItem:
     """Tests for updating items endpoint."""
 
@@ -574,9 +531,6 @@ class TestDeleteItem:
         )
         items_after = len(result.scalars().all())
         assert items_after == items_before - 1
-
-        response = await client.get(f"/api/items/items/{item_id}", headers=auth_headers)
-        assert response.status_code == 404
 
     async def test_delete_ranked_item_rescores_list(
         self,

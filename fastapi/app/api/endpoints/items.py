@@ -92,22 +92,6 @@ async def create_item(
     return Item.model_validate(item_obj)
 
 
-@router.get("/items/{item_id}", response_model=Item)
-async def read_item(
-    item_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-) -> Item:
-    item_obj = await item_crud.get_by_id_with_ownership(
-        db, item_id, current_user.user_id
-    )
-    if item_obj is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=ITEM_NOT_FOUND_ERROR
-        )
-    return Item.model_validate(item_obj)
-
-
 @router.put("/items/{item_id}", response_model=Item)
 async def update_item(
     item_id: uuid.UUID,
