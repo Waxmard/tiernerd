@@ -10,7 +10,7 @@ Home ("My lists"): the list of the user's lists, its empty state, creating a lis
 - Manual, VoiceOver actions `Move up` and `Move down` on a card (needs iPhone).
 - Empty state: with no lists, a dashed card "Create a list" / "Start ranking what you love." (label `Create a list. Start ranking what you love.`) opens the create sheet.
 - Create button: the round `Create` button at the bottom opens a menu with `New list` and `Suggest list` (`Suggest list` is covered in `emoji-and-ai.md`); while the menu is open the button is labelled `Close`.
-- Create sheet (`Create New List`): `Title` (required), a `Description: <text or Not set>` row, a `Ranking mode: <Ranked positions | Scores out of 10>` row (default `Ranked positions`), `Cancel`, and `Create`. `Title` and the description field show `Clear <field>` when they hold text.
+- Create sheet (`Create new list`): `Title` (required), a `Description: <text or Not set>` row, a `Ranking mode: <Ranked positions | Scores out of 10>` row (default `Ranked positions`), `Cancel`, and `Create`. `Title` and the description field show `Clear <field>` when they hold text.
 - Create sheet, `Cancel` and `Create` stay above the keyboard (needs iPhone).
 - After a list is created from `New list`, the sheet becomes an `Add item` sheet for that list (see `add-and-rank.md`); `Cancel` closes it and leaves the empty list on Home. Adding a first item instead opens the list.
 - Open a list: clicking a card opens its detail screen (see `list-detail.md`).
@@ -26,7 +26,7 @@ Home ("My lists"): the list of the user's lists, its empty state, creating a lis
 
 - Fresh state: `tab.waitForText('My lists')` and `tab.waitForText('Start ranking what you love.')` → the empty-state card (label `Create a list. Start ranking what you love.`) is in `tab.observe()`, and no card labelled `<title>, <N> items` is.
 - Create a list (the main journey): click `aria/Create`, `tab.waitForText('New list')` → the menu is open and shows `New list` and `Suggest list`, and the button reads `Close`.
-- Click `aria/New list` → the `Create New List` sheet opens with `Create` and `Cancel` visible.
+- Click `aria/New list` → the `Create new list` sheet opens with `Create` and `Cancel` visible.
 - `tab.fill` on the `Title` field (placeholder `Enter list title`) with `Verify A` → the field shows `Verify A`.
 - Click the sheet's `Create` button by id from `tab.observe()` (Home's `Create` button stays in the page behind the sheet, so `aria/Create` is ambiguous here) → the sheet becomes `Add item` with the intro text “Verify A”.
 - Click `aria/Cancel` → the sheet closes and Home shows a card labelled `Verify A, 0 items`; the empty-state card is gone. Save `01-created.png` with `tab.screenshot({ format: 'png' })`.

@@ -35,6 +35,8 @@ export interface AddItemContentProps {
   scoreBounds?: ManualRatingBounds;
   focusField?: ItemFormField | null;
   listTitle?: string;
+  onWishlist?: () => void;
+  wishlistOnly?: boolean;
   editActions?: {
     onRank: () => void;
     onDetails: () => void;
@@ -61,6 +63,8 @@ export function AddItemContent({
   focusField = 'name',
   listTitle,
   editActions,
+  onWishlist,
+  wishlistOnly = false,
 }: AddItemContentProps) {
   const nameRef = useRef<TextInputInstance>(null);
   const scoreRef = useRef<TextInputInstance>(null);
@@ -74,10 +78,14 @@ export function AddItemContent({
 
   return (
     <BaseModalContent
-      title={isEdit ? 'Edit item' : 'Add item'}
-      emoji={isEdit ? '✏️' : undefined}
+      title={
+        isEdit ? 'Edit item' : wishlistOnly ? 'Add to wishlist' : 'Add item'
+      }
+      emoji={isEdit ? '✏️' : wishlistOnly ? '🔖' : undefined}
       isLoading={isBusy}
-      submitText={isEdit ? 'Save' : 'Add item'}
+      submitText={
+        isEdit ? 'Save' : wishlistOnly ? 'Add to wishlist' : 'Add item'
+      }
       onClose={onClose}
       onSubmit={onSubmit}
     >
@@ -189,6 +197,16 @@ export function AddItemContent({
             style={MULTILINE_INPUT_STYLE}
           />
         </View>
+        {!isEdit && onWishlist ? (
+          <Button
+            title="Add to wishlist"
+            variant="secondary"
+            onPress={onWishlist}
+            disabled={isBusy}
+            fullWidth
+            icon={<Emoji symbol="🔖" size={18} />}
+          />
+        ) : null}
         {isEdit && editActions ? (
           <View className="gap-2">
             <Button
@@ -209,7 +227,7 @@ export function AddItemContent({
                 icon={<Emoji symbol="🔎" size={18} />}
               />
               <Button
-                title="Delete Item"
+                title="Delete item"
                 variant="text"
                 onPress={editActions.onDelete}
                 disabled={isBusy}

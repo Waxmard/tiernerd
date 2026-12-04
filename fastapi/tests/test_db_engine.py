@@ -1,5 +1,3 @@
-"""Regression tests for the production engine configuration."""
-
 import asyncio
 import os
 import shutil

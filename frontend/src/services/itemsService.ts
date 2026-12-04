@@ -13,6 +13,15 @@ export interface Item {
   updated_at: string;
 }
 
+export interface Wish {
+  wish_id: string;
+  list_id: string;
+  name: string;
+  description: string | null;
+  icon: string | null;
+  created_at: string;
+}
+
 export interface CreateItemRequest {
   name: string;
   description?: string;
@@ -48,4 +57,30 @@ export const itemsService = {
 
   deleteItem: (itemId: string, token: string): Promise<void> =>
     api.delete<void>(`/api/items/items/${itemId}`, token),
+
+  getWishes: (listId: string, token: string): Promise<Wish[]> =>
+    api.get<Wish[]>(`/api/lists/${listId}/wishes`, token),
+
+  createWish: (listId: string, wish: Wish, token: string): Promise<Wish> =>
+    api.post<Wish>(
+      `/api/lists/${listId}/wishes`,
+      {
+        wish_id: wish.wish_id,
+        name: wish.name,
+        description: wish.description ?? undefined,
+        icon: wish.icon ?? undefined,
+      },
+      token
+    ),
+
+  deleteWish: (listId: string, wishId: string, token: string): Promise<void> =>
+    api.delete<void>(`/api/lists/${listId}/wishes/${wishId}`, token),
+
+  updateWishIcon: (
+    listId: string,
+    wishId: string,
+    icon: string | null,
+    token: string
+  ): Promise<Wish> =>
+    api.put<Wish>(`/api/lists/${listId}/wishes/${wishId}`, { icon }, token),
 };

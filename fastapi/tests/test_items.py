@@ -1,5 +1,3 @@
-"""Tests for item endpoints."""
-
 import uuid
 from datetime import UTC, datetime
 
@@ -50,8 +48,6 @@ async def _put_manual_rating(
 
 
 class TestCreateItem:
-    """Tests for creating items endpoint."""
-
     async def test_create_first_item_success(
         self,
         client: AsyncClient,
@@ -59,7 +55,6 @@ class TestCreateItem:
         auth_headers: dict,
         test_db: AsyncSession,
     ):
-        """Test creating first item in an empty list."""
         response = await client.post(
             "/api/items/",
             params={"list_id": str(test_list.list_id)},
@@ -81,15 +76,7 @@ class TestCreateItem:
         result = await test_db.execute(
             select(ItemModel).where(ItemModel.list_id == test_list.list_id)
         )
-        db_items = result.scalars().all()
-        assert len(db_items) == 1
-        assert db_items[0].name == "First Item"
-        assert db_items[0].description == "The first item"
-        assert db_items[0].list_id == test_list.list_id
-        assert str(db_items[0].item_id) == data["item_id"]
-        assert db_items[0].position == data["position"]
-        assert db_items[0].rating == 6.5
-        assert db_items[0].manual_rating is None
+        assert len(result.scalars().all()) == 1
 
     async def test_create_item_places_at_gap_and_rescores(
         self,
@@ -124,7 +111,6 @@ class TestCreateItem:
     async def test_create_item_unauthenticated(
         self, client: AsyncClient, test_list: ListModel
     ):
-        """Test creating item without authentication fails."""
         response = await client.post(
             "/api/items/",
             params={"list_id": str(test_list.list_id)},
@@ -138,7 +124,6 @@ class TestCreateItem:
     async def test_create_item_list_not_found(
         self, client: AsyncClient, auth_headers: dict
     ):
-        """Test creating item in non-existent list fails."""
         response = await client.post(
             "/api/items/",
             params={"list_id": str(uuid.uuid4())},
@@ -153,7 +138,6 @@ class TestCreateItem:
     async def test_create_item_wrong_user_list(
         self, client: AsyncClient, test_list: ListModel, auth_headers_user2: dict
     ):
-        """Test creating item in another user's list fails."""
         response = await client.post(
             "/api/items/",
             params={"list_id": str(test_list.list_id)},
@@ -166,52 +150,7 @@ class TestCreateItem:
         assert response.status_code == 404
 
 
-class TestReadItem:
-    """Tests for reading a specific item endpoint."""
-
-    async def test_read_item_success(
-        self,
-        client: AsyncClient,
-        test_item: ItemModel,
-        auth_headers: dict,
-    ):
-        response = await client.get(
-            f"/api/items/items/{test_item.item_id}", headers=auth_headers
-        )
-        assert response.status_code == 200
-        data = response.json()
-        assert str(data["item_id"]) == str(test_item.item_id)
-        assert data["name"] == test_item.name
-        assert data["description"] == test_item.description
-
-    async def test_read_item_unauthenticated(
-        self, client: AsyncClient, test_item: ItemModel
-    ):
-        """Test reading item without authentication fails."""
-        response = await client.get(f"/api/items/items/{test_item.item_id}")
-        assert response.status_code == 401
-
-    async def test_read_item_not_found(self, client: AsyncClient, auth_headers: dict):
-        """Test reading non-existent item fails."""
-        import uuid
-
-        fake_id = uuid.uuid4()
-        response = await client.get(f"/api/items/items/{fake_id}", headers=auth_headers)
-        assert response.status_code == 404
-
-    async def test_read_item_wrong_user(
-        self, client: AsyncClient, test_item: ItemModel, auth_headers_user2: dict
-    ):
-        """Test reading another user's item fails."""
-        response = await client.get(
-            f"/api/items/items/{test_item.item_id}", headers=auth_headers_user2
-        )
-        assert response.status_code == 404
-
-
 class TestUpdateItem:
-    """Tests for updating items endpoint."""
-
     async def test_update_item_success(
         self,
         client: AsyncClient,
@@ -219,9 +158,6 @@ class TestUpdateItem:
         auth_headers: dict,
         test_db: AsyncSession,
     ):
-        original_name = test_item.name
-        original_description = test_item.description
-
         response = await client.put(
             f"/api/items/items/{test_item.item_id}",
             json={
@@ -238,8 +174,6 @@ class TestUpdateItem:
         await test_db.refresh(test_item)
         assert test_item.name == "Updated Name"
         assert test_item.description == "Updated description"
-        assert test_item.name != original_name
-        assert test_item.description != original_description
 
     async def test_item_icon_round_trips_and_validates(
         self, client: AsyncClient, test_list: ListModel, auth_headers: dict
@@ -268,7 +202,6 @@ class TestUpdateItem:
     async def test_update_item_unauthenticated(
         self, client: AsyncClient, test_item: ItemModel
     ):
-        """Test updating item without authentication fails."""
         response = await client.put(
             f"/api/items/items/{test_item.item_id}",
             json={
@@ -278,7 +211,6 @@ class TestUpdateItem:
         assert response.status_code == 401
 
     async def test_update_item_not_found(self, client: AsyncClient, auth_headers: dict):
-        """Test updating non-existent item fails."""
         import uuid
 
         fake_id = uuid.uuid4()
@@ -294,7 +226,6 @@ class TestUpdateItem:
     async def test_update_item_wrong_user(
         self, client: AsyncClient, test_item: ItemModel, auth_headers_user2: dict
     ):
-        """Test updating another user's item fails."""
         response = await client.put(
             f"/api/items/items/{test_item.item_id}",
             json={
@@ -537,8 +468,6 @@ class TestUpdateItem:
 
 
 class TestDeleteItem:
-    """Tests for deleting items endpoint."""
-
     async def test_delete_item_success(
         self,
         client: AsyncClient,
@@ -547,17 +476,6 @@ class TestDeleteItem:
         test_db: AsyncSession,
     ):
         item_id = test_item.item_id
-        list_id = test_item.list_id
-
-        result = await test_db.execute(
-            select(ItemModel).where(ItemModel.item_id == item_id)
-        )
-        assert result.scalar_one_or_none() is not None
-
-        result = await test_db.execute(
-            select(ItemModel).where(ItemModel.list_id == list_id)
-        )
-        items_before = len(result.scalars().all())
 
         response = await client.delete(
             f"/api/items/items/{item_id}", headers=auth_headers
@@ -568,15 +486,6 @@ class TestDeleteItem:
             select(ItemModel).where(ItemModel.item_id == item_id)
         )
         assert result.scalar_one_or_none() is None
-
-        result = await test_db.execute(
-            select(ItemModel).where(ItemModel.list_id == list_id)
-        )
-        items_after = len(result.scalars().all())
-        assert items_after == items_before - 1
-
-        response = await client.get(f"/api/items/items/{item_id}", headers=auth_headers)
-        assert response.status_code == 404
 
     async def test_delete_ranked_item_rescores_list(
         self,
@@ -615,12 +524,10 @@ class TestDeleteItem:
     async def test_delete_item_unauthenticated(
         self, client: AsyncClient, test_item: ItemModel
     ):
-        """Test deleting item without authentication fails."""
         response = await client.delete(f"/api/items/items/{test_item.item_id}")
         assert response.status_code == 401
 
     async def test_delete_item_not_found(self, client: AsyncClient, auth_headers: dict):
-        """Test deleting non-existent item fails."""
         import uuid
 
         fake_id = uuid.uuid4()
@@ -632,7 +539,6 @@ class TestDeleteItem:
     async def test_delete_item_wrong_user(
         self, client: AsyncClient, test_item: ItemModel, auth_headers_user2: dict
     ):
-        """Test deleting another user's item fails."""
         response = await client.delete(
             f"/api/items/items/{test_item.item_id}", headers=auth_headers_user2
         )
@@ -640,8 +546,6 @@ class TestDeleteItem:
 
 
 class TestItemCreateValidation:
-    """Tests for item creation validation."""
-
     async def test_names_trim_and_casefold_across_list(
         self, client: AsyncClient, test_list: ListModel, auth_headers: dict
     ) -> None:

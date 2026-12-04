@@ -22,6 +22,8 @@ export interface WorkspaceAppearance {
 
 export const WORKSPACE_APPEARANCE_KEY = 'tiernerd.workspaceAppearance';
 
+export const MAX_BACKGROUND_OPACITY = 0.8;
+
 export const DEFAULT_WORKSPACE_APPEARANCE: WorkspaceAppearance = {
   background: 'landscape',
   backgroundOpacity: 0.4,
@@ -44,7 +46,7 @@ export function parseWorkspaceAppearance(
     const opacity = parsed.backgroundOpacity;
     const backgroundOpacity =
       typeof opacity === 'number' && opacity >= 0 && opacity <= 1
-        ? opacity
+        ? Math.min(opacity, MAX_BACKGROUND_OPACITY)
         : DEFAULT_WORKSPACE_APPEARANCE.backgroundOpacity;
     return { background, backgroundOpacity };
   } catch {

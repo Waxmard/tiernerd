@@ -27,6 +27,7 @@ Development startup seeds accounts for fixture data, not password sign-in. Sign 
 
 - `/api/users` — User management and authentication
 - `/api/lists` — List creation and management
+- `/api/lists/{list_id}/wishes` — Wishlist entries
 - `/api/items` — Item management
 - `/api/ai` — Emoji and item/list suggestions
 
@@ -38,11 +39,6 @@ Setup and quality targets: see [AGENTS.md](../AGENTS.md#backend-fastapi). Cloud 
 
 ## Testing
 
-- **Framework**: `pytest` with `pytest-asyncio` for async support
-- **Test Database**: SQLite in-memory for fast, isolated tests
-- **HTTP Client**: `httpx.AsyncClient` for endpoint testing
-- **Tests**: Test modules and fixtures live in `tests/`.
-
 ```bash
 uv sync --locked                                    # Install deps incl. dev group
 uv run pytest tests/test_users.py -v                # Single file
@@ -50,15 +46,11 @@ uv run pytest tests/test_users.py -k google           # Google sign-in tests
 uv run pytest --cov=app --cov-report=html           # Coverage report
 ```
 
-## Project Structure
+## Ranking
 
-Module layout, layering and the tach boundary rule: see [AGENTS.md](../AGENTS.md#backend-structure-fastapiapp).
+`PUT /api/lists/{list_id}/ranking` with `{"item_id": "...", "gap": n}` places the item so that `n` worse-ranked peers sit below it (`0` is worst, the ranked item count is best). `POST /api/items/?list_id=` takes the same `gap`. See [Ranking lists](../README.md#ranking-lists) for how scores work.
 
-## Ranking Algorithm
-
-The client runs the binary search over a list's other ranked items and sends the resulting gap; the server owns storage. `PUT /api/lists/{list_id}/ranking` with `{"item_id": "...", "gap": n}` places the item so that `n` worse-ranked peers sit below it (`0` is worst, the ranked item count is best). The server clamps the gap to the current peers, generates a fractional position key between the neighbours, and recalculates scores across the list (see [Ranking lists](../README.md#ranking-lists) for how scores work). Replaying the same request against an unchanged list keeps the same order. Item creation (`POST /api/items/?list_id=`) takes the same `gap`; every item always has a position and rating.
-
-Creates accept client-generated ids so a retried request is safe: `POST /api/lists/` reads an optional `list_id` from the list metadata, and `POST /api/items/?list_id=` reads an optional `item_id` in the body. A request that reuses the caller's own id returns the stored row instead of creating a duplicate; an id owned by someone else returns 409. This is what lets the mobile client queue mutations offline and replay them later.
+Creates accept client-generated ids so retries are safe: `POST /api/lists/` reads an optional `list_id` from the list metadata, and `POST /api/items/?list_id=` reads an optional `item_id` in the body. Reusing the caller's own id returns the stored row; an id owned by someone else returns 409.
 
 Each list has a `ranking_mode` of `score` (the default) or `rank`. Set it when creating a list or updating its metadata. Both modes retain the same positions and ratings; switching modes changes presentation only.
 

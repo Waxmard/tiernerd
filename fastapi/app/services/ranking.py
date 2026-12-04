@@ -1,5 +1,3 @@
-"""Ranking and score assignment business logic."""
-
 import uuid
 from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime
@@ -114,7 +112,6 @@ def manual_rating_bounds_error(
 
 
 def assign_scores(sorted_items: list[ItemModel]) -> None:
-    """Assign scores to items ordered by ascending position."""
     best_first = list(reversed(sorted_items))
     scores = compute_scores([item.manual_rating for item in best_first])
     for item, score in zip(best_first, scores, strict=True):
@@ -122,7 +119,6 @@ def assign_scores(sorted_items: list[ItemModel]) -> None:
 
 
 def place_item(items: list[ItemModel], item: ItemModel, gap: int) -> None:
-    """Place item so that `gap` worse-ranked items sit below it; rescore the list."""
     peers = sorted(
         (peer for peer in items if peer.item_id != item.item_id),
         key=lambda peer: peer.position,
@@ -139,7 +135,6 @@ def place_item(items: list[ItemModel], item: ItemModel, gap: int) -> None:
 async def set_item_ranking(
     db: AsyncSession, list_obj: ListModel, item: ItemModel, gap: int
 ) -> list[ItemModel]:
-    """Place item so that `gap` worse-ranked peers sit below it; rescore the list."""
     place_item(await item_crud.get_by_list_id(db, list_obj.list_id), item, gap)
     now = datetime.now(UTC)
     item.updated_at = now

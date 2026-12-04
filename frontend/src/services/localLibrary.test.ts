@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Item } from './itemsService.ts';
+import type { Item, Wish } from './itemsService.ts';
 import {
   listItemsCacheKey,
   listsCacheKey,
+  listWishesCacheKey,
   parseCachedListItems,
   parseCachedLists,
 } from './listsCache.ts';
@@ -83,6 +84,15 @@ const readItems = async (storage: ReturnType<typeof memoryStorage>) =>
 const readSummary = async (storage: ReturnType<typeof memoryStorage>) =>
   parseCachedLists(await storage.getItem(listsCacheKey(USER)))?.[0] ?? null;
 
+const wish = (wishId: string, name = wishId): Wish => ({
+  wish_id: wishId,
+  list_id: LIST,
+  name,
+  description: null,
+  icon: null,
+  created_at: '2026-01-01T00:00:00.000Z',
+});
+
 test('creating a list seeds its item cache and summary', async () => {
   const storage = memoryStorage();
   const library = createLocalLibrary(storage);
@@ -112,15 +122,17 @@ test('updating a list merges metadata and keeps the item count', async () => {
   assert.equal(summary?.updated_at, '2026-02-01T00:00:00.000Z');
 });
 
-test('deleting a list removes its summary and items', async () => {
+test('deleting a list removes its summary, items, and wishes', async () => {
   const storage = memoryStorage();
   const library = createLocalLibrary(storage);
   await seed(storage, [item('a', 'a0', 10)]);
+  await library.applyLocalWishCreate(USER, wish('w', 'Dune'));
 
   await library.applyLocalListDelete(USER, LIST);
 
   assert.equal(await readSummary(storage), null);
   assert.equal(storage.map.has(listItemsCacheKey(USER, LIST)), false);
+  assert.equal(storage.map.has(listWishesCacheKey(USER, LIST)), false);
 });
 
 test('creating an item inserts at the index, rescoring the list, and bumps the count', async () => {

@@ -15,7 +15,6 @@ app.include_router(api_router, prefix="/api")
 
 @app.on_event("startup")
 async def startup() -> None:
-    """Initialize application on startup."""
     await create_tables()
 
 

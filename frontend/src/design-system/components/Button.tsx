@@ -74,7 +74,7 @@ export const Button: React.FC<ButtonProps> = ({
     TEXT_SIZE_CLASS[size],
     VARIANT_TEXT_CLASS[variant],
     isDisabled ? 'text-ink-disabled dark:text-ink-disabled-dark' : '',
-    textClassName ?? '',
+    isDisabled ? '' : (textClassName ?? ''),
   ]
     .filter(Boolean)
     .join(' ');

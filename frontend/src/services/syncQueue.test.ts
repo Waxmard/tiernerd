@@ -67,6 +67,42 @@ const listDelete = (id: string, listId = 'list-1'): SyncOp => ({
   listId,
 });
 
+const wishCreate = (id: string, wishId: string, listId = 'list-1'): SyncOp => ({
+  id,
+  createdAt: NOW,
+  kind: 'wish.create',
+  listId,
+  wish: {
+    wish_id: wishId,
+    list_id: listId,
+    name: wishId,
+    description: null,
+    icon: null,
+    created_at: NOW,
+  },
+});
+
+const wishDelete = (id: string, wishId: string): SyncOp => ({
+  id,
+  createdAt: NOW,
+  kind: 'wish.delete',
+  listId: 'list-1',
+  wishId,
+});
+
+const wishUpdate = (
+  id: string,
+  wishId: string,
+  icon: string | null
+): SyncOp => ({
+  id,
+  createdAt: NOW,
+  kind: 'wish.update',
+  listId: 'list-1',
+  wishId,
+  icon,
+});
+
 const makeQueue = (
   applyOp: (op: SyncOp, token: string) => Promise<void>,
   token: string | null = 'token'
@@ -588,5 +624,60 @@ test('deleting a list leaves lists.reorder and user.listSort ops in place', asyn
   assert.deepEqual(
     (await pendingOps(USER, storage)).map((op) => op.kind),
     ['lists.reorder', 'user.listSort', 'list.delete']
+  );
+});
+
+test('deleting a pending wish create cancels both and keeps other wish ops', async () => {
+  const { queue, storage } = makeQueue(async () => undefined);
+  await queue.enqueue(wishCreate('1', 'a'));
+  await queue.enqueue(wishCreate('2', 'b'));
+  await queue.enqueue(wishDelete('3', 'a'));
+  await queue.enqueue(wishDelete('4', 'synced'));
+
+  assert.deepEqual(
+    (await pendingOps(USER, storage)).map((op) => op.id),
+    ['2', '4']
+  );
+});
+
+test('deleting a list drops its queued wish ops', async () => {
+  const { queue, storage } = makeQueue(async () => undefined);
+  await queue.enqueue(wishCreate('1', 'a'));
+  await queue.enqueue(wishDelete('2', 'b'));
+  await queue.enqueue(wishCreate('3', 'c', 'list-2'));
+  await queue.enqueue(listDelete('4'));
+
+  assert.deepEqual(
+    (await pendingOps(USER, storage)).map((op) => op.id),
+    ['3', '4']
+  );
+});
+
+test('wish updates fold into a pending create or an earlier update', async () => {
+  const { queue, storage } = makeQueue(async () => undefined);
+  await queue.enqueue(wishCreate('1', 'a'));
+  await queue.enqueue(wishUpdate('2', 'a', '📚'));
+  await queue.enqueue(wishUpdate('3', 'synced', '🍕'));
+  await queue.enqueue(wishUpdate('4', 'synced', null));
+
+  const ops = await pendingOps(USER, storage);
+  assert.deepEqual(
+    ops.map((op) => op.id),
+    ['1', '3']
+  );
+  const [create, update] = ops;
+  assert.equal(create?.kind === 'wish.create' && create.wish.icon, '📚');
+  assert.equal(update?.kind === 'wish.update' && update.icon, null);
+});
+
+test('deleting a synced wish drops its queued update and keeps the delete', async () => {
+  const { queue, storage } = makeQueue(async () => undefined);
+  await queue.enqueue(wishUpdate('1', 'synced', '🍕'));
+  await queue.enqueue(wishUpdate('2', 'other', '🍜'));
+  await queue.enqueue(wishDelete('3', 'synced'));
+
+  assert.deepEqual(
+    (await pendingOps(USER, storage)).map((op) => op.id),
+    ['2', '3']
   );
 });

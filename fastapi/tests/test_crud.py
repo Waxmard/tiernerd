@@ -1,5 +1,3 @@
-"""Tests for CRUD operations."""
-
 import pytest
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -9,8 +7,6 @@ from app.db.models import Item as ItemModel, List as ListModel
 
 
 class TestItemCRUD:
-    """Tests for item CRUD operations."""
-
     async def test_get_by_list_id_excludes_other_lists(
         self,
         test_db: AsyncSession,

@@ -47,6 +47,7 @@ export interface UseItemWorkspaceOptions {
   suggestIcon?: (
     draft: Pick<ItemFormDraft, 'name' | 'description'>
   ) => Promise<string | null>;
+  saveWish?: (draft: ItemFormDraft) => Promise<string | null>;
   onClosed?: () => void;
 }
 
@@ -70,11 +71,12 @@ export interface RankingView {
 export interface ItemWorkspace extends ItemWorkspaceState {
   view: RankingView | null;
   scoreEdit: { autoScore: number | null; bounds: ManualRatingBounds } | null;
-  openAdd: () => void;
+  openAdd: (initial?: Partial<ItemFormDraft>) => void;
   openEdit: (item: Item, focusField?: ItemFormField | null) => void;
   saveIcon: (item: Item, icon: string | null) => Promise<boolean>;
   setForm: (patch: Partial<ItemFormDraft>) => void;
   submitMetadata: () => Promise<void>;
+  submitWish: () => Promise<void>;
   startRanking: (item: Item) => void;
   answer: (answer: RankingAnswer) => Promise<void>;
   undo: () => void;

@@ -52,6 +52,7 @@ test('parseWorkspaceAppearance keeps an opacity from 0 to 1 and defaults the res
     parseWorkspaceAppearance(
       JSON.stringify({ background: 'dusk', backgroundOpacity })
     ).backgroundOpacity;
-  for (const value of [0, 0.75, 1]) assert.equal(parse(value), value);
+  for (const value of [0, 0.75, 0.8]) assert.equal(parse(value), value);
+  assert.equal(parse(1), 0.8);
   for (const value of [-0.1, 1.5, '0.5', null]) assert.equal(parse(value), 0.4);
 });

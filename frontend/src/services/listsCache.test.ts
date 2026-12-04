@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Item } from './itemsService.ts';
+import type { Item, Wish } from './itemsService.ts';
 import {
   applyCachedMetadataState,
   bumpLifecycleMutation,
@@ -22,6 +22,7 @@ import {
   listsCacheKey,
   parseCachedListItems,
   parseCachedLists,
+  parseCachedWishes,
   sortListsByRecency,
 } from './listsCache.ts';
 import type { ListSimple } from './listsService.ts';
@@ -159,6 +160,31 @@ test('rejects malformed, foreign-list, missing, and invalid item fields', () => 
       null
     );
   }
+});
+
+test('parses wish snapshots and rejects one holding another list or a bad field', () => {
+  const wish: Wish = {
+    wish_id: 'wish-1',
+    list_id: 'list-1',
+    name: 'Dune',
+    description: null,
+    icon: '🔖',
+    created_at: '2026-01-01T00:00:00Z',
+  };
+  assert.deepEqual(parseCachedWishes(JSON.stringify([wish]), 'list-1'), [wish]);
+  assert.deepEqual(parseCachedWishes('[]', 'list-1'), []);
+  assert.equal(parseCachedWishes(null, 'list-1'), null);
+  assert.equal(
+    parseCachedWishes(
+      JSON.stringify([wish, { ...wish, wish_id: 'wish-2', list_id: 'list-2' }]),
+      'list-1'
+    ),
+    null
+  );
+  assert.equal(
+    parseCachedWishes(JSON.stringify([{ ...wish, name: 1 }]), 'list-1'),
+    null
+  );
 });
 
 test('orders delayed cache writes before a later invalidation', async () => {

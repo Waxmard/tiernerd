@@ -7,7 +7,6 @@ from app.settings import get_settings
 
 
 def verify_google_id_token(token: str) -> dict[str, Any]:
-    """Verify a Google-issued ID token and return its claims."""
     claims: dict[str, Any] = google_id_token.verify_oauth2_token(
         token, google_requests.Request(), get_settings().GOOGLE_CLIENT_ID
     )

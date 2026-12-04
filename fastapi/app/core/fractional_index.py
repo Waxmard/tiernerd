@@ -34,13 +34,6 @@ def generate_key_between(a: str | None, b: str | None) -> str:
     """
     Generate a key that sorts between a and b.
 
-    Args:
-        a: The lower bound key (None means generate key before b)
-        b: The upper bound key (None means generate key after a)
-
-    Returns:
-        A string key that sorts lexicographically between a and b
-
     Raises:
         ValueError: If a >= b when both are provided
 

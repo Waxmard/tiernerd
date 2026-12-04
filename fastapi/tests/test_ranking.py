@@ -1,5 +1,3 @@
-"""Tests for placing an item at the requested ranking gap."""
-
 import uuid
 from datetime import UTC, datetime
 

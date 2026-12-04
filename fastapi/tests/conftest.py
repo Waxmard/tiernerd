@@ -1,5 +1,3 @@
-"""Test configuration and fixtures."""
-
 import os
 from collections.abc import AsyncGenerator
 
@@ -26,7 +24,6 @@ TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
 
 @pytest_asyncio.fixture(scope="function")
 async def test_db() -> AsyncGenerator[AsyncSession]:
-    """Create a test database session."""
     engine = create_async_engine(
         TEST_DATABASE_URL,
         echo=False,
@@ -52,7 +49,6 @@ async def test_db() -> AsyncGenerator[AsyncSession]:
 
 @pytest_asyncio.fixture
 async def client(test_db: AsyncSession) -> AsyncGenerator[AsyncClient]:
-    """Create a test client with overridden database dependency."""
 
     async def override_get_db() -> AsyncGenerator[AsyncSession]:
         yield test_db
@@ -105,14 +101,12 @@ async def test_user2(test_db: AsyncSession) -> User:
 
 @pytest.fixture
 def auth_headers(test_user: User) -> dict:
-    """Generate authentication headers for test user."""
     access_token = create_access_token(subject=test_user.user_id)
     return {"Authorization": f"Bearer {access_token}"}
 
 
 @pytest.fixture
 def auth_headers_user2(test_user2: User) -> dict:
-    """Generate authentication headers for second test user."""
     access_token = create_access_token(subject=test_user2.user_id)
     return {"Authorization": f"Bearer {access_token}"}
 
@@ -188,7 +182,6 @@ async def multiple_items(
 
 @pytest.fixture
 def item_factory(test_list: ListModel):
-    """Factory fixture for creating ItemModel instances with defaults."""
     import itertools
     import uuid as uuid_module
     from datetime import datetime

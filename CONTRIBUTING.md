@@ -34,7 +34,7 @@ Always open one — even for small changes.
 
 - **Squash on merge.** The branch's WIP commits collapse into a single commit on `main`, so the **squashed title and body must be the real, conventional message** — that line is what the release tooling reads.
 - **Keep it focused.** One logical change per PR keeps review and the changelog clean.
-- **CI must be green.** `backend` runs lint, format checks, typecheck, tests, and module boundaries; `frontend` runs lint, format checks, typecheck, and unit tests. Each is path-filtered to its project directory and workflow file. `security` runs Semgrep and Trivy on pull requests targeting `main`.
+- **CI must be green.** See `.github/workflows/` for the jobs. Each is path-filtered to its project directory and workflow file. `security` runs Semgrep and Trivy on pull requests targeting `main`.
 
 ## Review & Approval
 

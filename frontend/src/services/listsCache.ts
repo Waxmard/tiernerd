@@ -1,6 +1,6 @@
 import type { ListIcon } from '../design-system/tokens/colors.ts';
 import { ApiError } from './apiError.ts';
-import type { Item } from './itemsService.ts';
+import type { Item, Wish } from './itemsService.ts';
 import type { ListRankingMode, ListSimple } from './listsService.ts';
 
 export const listsCacheKey = (userId: string): string =>
@@ -8,6 +8,14 @@ export const listsCacheKey = (userId: string): string =>
 
 export const listItemsCacheKey = (userId: string, listId: string): string =>
   `cachedListItems:v2:${userId}:${listId}`;
+
+export const listWishesCacheKey = (userId: string, listId: string): string =>
+  `cachedListWishes:v1:${userId}:${listId}`;
+
+export type ListView = 'ranked' | 'wishlist';
+
+export const listViewKey = (userId: string, listId: string): string =>
+  `listView:v1:${userId}:${listId}`;
 
 const cacheWrites = new Map<string, Promise<void>>();
 
@@ -76,6 +84,34 @@ export function parseCachedListItems(
         icon: item.icon ?? null,
       }))
     : null;
+}
+
+const isWish = (value: unknown, listId: string): value is Wish => {
+  if (typeof value !== 'object' || value === null) return false;
+  const candidate = value as Wish;
+  return (
+    typeof candidate.wish_id === 'string' &&
+    candidate.list_id === listId &&
+    typeof candidate.name === 'string' &&
+    isNullableString(candidate.description) &&
+    isNullableString(candidate.icon) &&
+    typeof candidate.created_at === 'string'
+  );
+};
+
+export function parseCachedWishes(
+  raw: string | null,
+  listId: string
+): Wish[] | null {
+  if (!raw) return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(parsed)) return null;
+  return parsed.every((wish) => isWish(wish, listId)) ? parsed : null;
 }
 
 export function sortListsByRecency(lists: ListSimple[]): ListSimple[] {

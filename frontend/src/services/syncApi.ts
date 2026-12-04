@@ -59,6 +59,15 @@ export async function applyOpToApi(op: SyncOp, token: string): Promise<void> {
     case 'item.delete':
       await itemsService.deleteItem(op.itemId, token);
       return;
+    case 'wish.create':
+      await itemsService.createWish(op.listId, op.wish, token);
+      return;
+    case 'wish.update':
+      await itemsService.updateWishIcon(op.listId, op.wishId, op.icon, token);
+      return;
+    case 'wish.delete':
+      await itemsService.deleteWish(op.listId, op.wishId, token);
+      return;
     case 'ranking.set':
       await listsService.setRanking(op.listId, op.itemId, op.gap, token);
       return;

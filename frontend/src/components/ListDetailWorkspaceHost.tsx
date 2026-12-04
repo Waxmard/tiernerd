@@ -2,12 +2,14 @@ import type React from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SheetModal } from '../design-system/components';
 import { useThemeColors } from '../providers/ThemeProvider';
-import type { Item } from '../services/itemsService';
+import type { Item, Wish } from '../services/itemsService';
 import type { ListRankingMode } from '../services/listsService';
 import { AddItemContent } from './AddItemContent';
 import { ItemDetailContent } from './ItemDetailContent';
 import type { ItemFormField, ItemWorkspace } from './itemWorkspaceTypes';
 import { RankingContent, RankingResultContent } from './RankingContent';
+import type { Wishlist } from './useWishlist';
+import { WishDetailContent } from './WishDetailContent';
 
 interface ListDetailWorkspaceHostProps {
   isScreenBusy: boolean;
@@ -30,6 +32,9 @@ interface ListDetailWorkspaceHostProps {
   onStartRanking: () => void;
   onEditRank: () => void;
   onEditDetails: () => void;
+  wishlist: Wishlist;
+  onWishRank: (wish: Wish) => void;
+  addToWishlist: boolean;
   children: React.ReactNode;
 }
 
@@ -56,6 +61,9 @@ export const ListDetailWorkspaceHost: React.FC<
   onIconChange,
   onEditRank,
   onEditDetails,
+  wishlist,
+  onWishRank,
+  addToWishlist,
   children,
 }) => {
   const colors = useThemeColors();
@@ -88,6 +96,7 @@ export const ListDetailWorkspaceHost: React.FC<
 
     if (workspace.mode === 'add' || workspace.mode === 'edit') {
       const scoreEdit = rankingMode === 'score' ? workspace.scoreEdit : null;
+      const toWish = workspace.mode === 'add' && addToWishlist;
       return (
         <AddItemContent
           mode={workspace.mode}
@@ -95,13 +104,23 @@ export const ListDetailWorkspaceHost: React.FC<
           onFormChange={workspace.setForm}
           fieldErrors={workspace.fieldErrors}
           isBusy={isBusy}
-          onSubmit={workspace.submitMetadata}
+          wishlistOnly={toWish}
+          onSubmit={
+            toWish
+              ? () => void workspace.submitWish()
+              : workspace.submitMetadata
+          }
           onClose={() => void workspace.requestClose()}
           canEditScore={scoreEdit !== null}
           autoScore={scoreEdit?.autoScore ?? null}
           scoreBounds={scoreEdit?.bounds}
           focusField={workspace.focusField}
           listTitle={listTitle}
+          onWishlist={
+            workspace.mode === 'add' && !toWish
+              ? () => void workspace.submitWish()
+              : undefined
+          }
           editActions={
             workspace.mode === 'edit' && workspace.item
               ? {
@@ -114,6 +133,21 @@ export const ListDetailWorkspaceHost: React.FC<
         />
       );
     }
+
+    const wish = wishlist.selected;
+    if (wish)
+      return (
+        <WishDetailContent
+          wish={wish}
+          listTitle={listTitle}
+          canMutate={canMutate}
+          isBusy={isBusy}
+          onRank={() => onWishRank(wish)}
+          onRemove={() => void wishlist.removeWish(wish)}
+          onIconChange={(icon) => void wishlist.setWishIcon(wish, icon)}
+          onClose={() => wishlist.select(null)}
+        />
+      );
 
     if (!selectedItem) {
       if (selectedItemId && (isLoadingItems || !itemsLoaded)) {
@@ -150,6 +184,7 @@ export const ListDetailWorkspaceHost: React.FC<
       <SheetModal
         visible={
           workspace.mode !== 'closed' ||
+          wishlist.selected !== null ||
           (selectedItemId !== null && dismissedDetailsItemId !== selectedItemId)
         }
         accessibilityLabel={
@@ -160,10 +195,18 @@ export const ListDetailWorkspaceHost: React.FC<
               : workspace.mode === 'edit'
                 ? 'Edit item'
                 : workspace.mode === 'add'
-                  ? 'Add item'
-                  : (selectedItem?.name ?? 'Item details')
+                  ? addToWishlist
+                    ? 'Add to wishlist'
+                    : 'Add item'
+                  : (wishlist.selected?.name ??
+                    selectedItem?.name ??
+                    'Item details')
         }
-        onRequestClose={onMobileClose}
+        onRequestClose={
+          workspace.mode === 'closed' && wishlist.selected
+            ? () => wishlist.select(null)
+            : onMobileClose
+        }
       >
         {renderWorkspace()}
       </SheetModal>

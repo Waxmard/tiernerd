@@ -450,7 +450,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     ]
   );
   const getModalTitle = () =>
-    modalStep === 'create' ? 'Create New List' : 'Add item';
+    modalStep === 'create' ? 'Create new list' : 'Add item';
   useEffect(
     () =>
       navigation.addListener('beforeRemove', (event) => {

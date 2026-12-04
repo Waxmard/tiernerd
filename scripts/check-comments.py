@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+import ast
 import io
 import re
 import subprocess
@@ -21,6 +22,35 @@ SUPPRESSION_RE = re.compile(
     r"|@ts-expect-error|#\s*noqa\b|#\s*type:\s*ignore\b)"
 )
 ALLOWED_SUPPRESSIONS: set[str] = set()
+DOCSTRING_DIRS = ("fastapi/app/api/endpoints/",)
+ALLOWED_DOCSTRINGS = frozenset(
+    {
+        "fastapi/app/core/fractional_index.py:<module>",
+        "fastapi/app/core/fractional_index.py:generate_key_between",
+        "fastapi/app/main.py:health_check",
+        "fastapi/app/services/emoji_suggestion.py:suggest_emojis",
+        "fastapi/app/services/item_suggestion.py:suggest_next_item",
+        "fastapi/app/services/item_suggestion.py:suggest_next_list",
+        "fastapi/tests/test_db_engine.py:test_production_connect_args_are_asyncpg_kwargs",
+        "fastapi/tests/test_fractional_index.py:TestCommonPrefix",
+        "fastapi/tests/test_fractional_index.py:TestInvariants",
+        "fastapi/tests/test_fractional_index.py:TestPrependZeroFallback",
+        "fastapi/tests/test_fractional_index.py:test_front_insertion_eventually_exhausts",
+        "fastapi/tests/test_fractional_index.py:test_repeated_front_insertion_stays_ordered",
+        "fastapi/tests/test_items.py:TestClientSuppliedItemId",
+        "fastapi/tests/test_items.py:TestDuplicateNameRace",
+        "fastapi/tests/test_items.py:bypass_precheck",
+        "fastapi/tests/test_users.py:test_google_login_invalid_token_rejected",
+        "fastapi/tests/test_users.py:test_google_login_missing_email_rejected",
+        "fastapi/tests/test_users.py:test_google_login_unconfigured_client_id",
+        "fastapi/tests/test_users.py:test_google_login_unverified_email_rejected",
+    }
+)
+DOCSTRING_MESSAGE = (
+    "disallowed docstring; only endpoint handlers in fastapi/app/api/endpoints/ "
+    "keep docstrings (they render in OpenAPI). Delete it, or rename the function "
+    "or test so the name says it"
+)
 TARGET_SUFFIXES = frozenset(
     {".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".svelte"}
 )
@@ -179,6 +209,20 @@ def comments_in(path: Path, text: str) -> list[tuple[int, str]]:
     return scan_js_comments(text)
 
 
+def disallowed_docstrings(path: Path, text: str) -> list[int]:
+    rel = path.as_posix()
+    if path.suffix != ".py" or rel.startswith(DOCSTRING_DIRS):
+        return []
+    nodes = (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
+    return [
+        node.body[0].lineno
+        for node in ast.walk(ast.parse(text))
+        if isinstance(node, nodes)
+        and ast.get_docstring(node, clean=False) is not None
+        and f"{rel}:{getattr(node, 'name', '<module>')}" not in ALLOWED_DOCSTRINGS
+    ]
+
+
 def iter_target_files(args: list[str]) -> list[Path]:
     names = (
         args
@@ -194,10 +238,14 @@ def main() -> int:
     for path in iter_target_files(sys.argv[1:]):
         if not path.is_file():
             continue
-        for line, comment in comments_in(path, path.read_text(encoding="utf-8")):
+        text = path.read_text(encoding="utf-8")
+        for line, comment in comments_in(path, text):
             if not is_kept(comment):
                 print(f"{path}:{line}: {MESSAGE}", file=sys.stderr)
                 failed = True
+        for line in disallowed_docstrings(path, text):
+            print(f"{path}:{line}: {DOCSTRING_MESSAGE}", file=sys.stderr)
+            failed = True
     return 1 if failed else 0
 
 

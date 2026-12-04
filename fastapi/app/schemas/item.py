@@ -23,6 +23,14 @@ class ItemCreate(ItemBase):
     gap: int = 0
 
 
+class WishCreate(ItemBase):
+    wish_id: uuid.UUID | None = None
+
+
+class WishUpdate(BaseModel):
+    icon: str | None = Field(..., min_length=1, max_length=16)
+
+
 class ItemUpdate(BaseModel):
     name: str | None = Field(None, min_length=1, max_length=60)
     description: str | None = Field(None, max_length=500)
@@ -59,6 +67,14 @@ class Item(ItemBase):
     manual_rating: float | None = None
     created_at: datetime
     updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class Wish(ItemBase):
+    wish_id: uuid.UUID
+    list_id: uuid.UUID
+    created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
 

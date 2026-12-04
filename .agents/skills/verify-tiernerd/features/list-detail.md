@@ -1,6 +1,6 @@
 # List detail
 
-A single list: header, title and description editing, the options sheet, ranking mode, and deleting the list.
+A single list: header, title and description editing, the options sheet, ranking mode, the wishlist, and deleting the list.
 
 ## Sub-features
 
@@ -11,13 +11,16 @@ A single list: header, title and description editing, the options sheet, ranking
 - `Cancel` and `Save` stay above the keyboard (needs iPhone).
 - Tapping the title or the description opens the options sheet with that field focused.
 - Ranking mode decides how item rows read: scores mode `<name>, rank <N>, <X> out of 10`, rank mode `<name>, rank <N>`.
-- Delete list: confirms, deletes the list and its items, and returns to Home.
+- View toggle: under the title block two tabs, `Ranked · <N>` and `Wishlist · <N>` (labels `Ranked, <N> items` and `Wishlist, <N> items`), switch between the ranked rows and the wishlist. The app remembers per list and per device which view was last open; a list opens on `Ranked` by default. Ranking any new item switches to `Ranked`.
+- Wishlist view: the entries saved with `Add to wishlist` (see `add-and-rank.md`), newest first. A row shows the entry's emoji when it has one (`Change emoji for <name>` opens the picker), its name and description (two lines at most), and a `Remove` button that deletes it at once with no confirm dialog. Tapping a row opens a details sheet titled with the name: the description, an `Item emoji` field, `Rank it` (starts the comparison at once; an empty list saves it as #1), `Remove from wishlist`, and `Close details`. Ranking an item with the same name, in any letter case, takes the entry off the wishlist. An empty wishlist shows the card button `Your wishlist is empty. Add something to try later.`, which opens the wishlist-only `Add to wishlist` sheet. On this view the `Add` menu offers `Add to wishlist` instead of `Add item`; saving keeps the screen on the Wishlist view.
+- Delete list: confirms, deletes the list with its items and wishlist, and returns to Home.
 
 ## How to get to it (user POV)
 
 - Home → tap a list card (`<title>, <N> items`).
 - Home → `Create` → `New list` → type a title → `Create` → add a first item (the app opens the new list).
 - A relaunch may reopen the last open list (session restore); `Back` leaves it.
+- Open a list, `Add` → `Add item` → type a name → `Add to wishlist`, then tap the `Wishlist` tab. On the `Wishlist` tab, tap the empty card or `Add` → `Add to wishlist`. `Suggest next` → `Add to wishlist` does the same (see `emoji-and-ai.md`).
 
 Precondition for every bullet below: a list `Verify A` exists (create it through `lists-home.md`) and is open.
 
@@ -30,7 +33,10 @@ Precondition for every bullet below: a list `Verify A` exists (create it through
 - Edit the description: `aria/List options` → `tab.fill` the `Description` field with `Notes` → `aria/Save` → the text `Notes` appears under the title; `api.json` shows `"description": "Notes"`.
 - Click the title (the heading `Verify A v2`, found with `tab.observe({ includeAll: true })`; a heading is not in the default `tab.observe()`) → the options sheet opens with the `Title` field focused; `tab.fill` extra text into it, then click `aria/Cancel` → the sheet closes with no confirm dialog and the title is unchanged. Click the description (the button `Notes`) → the sheet opens with the `Description` field focused; `aria/Cancel` closes it.
 - Ranking mode: `aria/List options`, then click the `Scores out of 10. Based on list order, with optional manual scores.` radio (from `tab.observe()`; the checked one is the filled circle in the screenshot) → `aria/Save` → `api.json` shows `"ranking_mode": "score"`. Reopen, click the `Ranked positions. 1, 2, 3 — best first.` radio, `aria/Save` → `"ranking_mode": "rank"` (a new list starts in rank mode, so choosing `Ranked positions` first would send nothing). With an item in the list (for example `Verify C` from `lists-home.md`), rows read `<name>, rank <N>` in rank mode and `<name>, rank <N>, <X> out of 10` in scores mode.
-- `tab.reload()` → the app reopens the list (`tab.waitForSelector('aria/Back')`) with the title `Verify A v2` and the description `Notes`; the edits survived.
+- Wishlist: click the card `Add your first item. Add an item, then compare to rank it.`, `tab.fill` `Name` with `Dune` (find the field with `tab.observe()`), then click `aria/Add to wishlist` → the sheet closes without a comparison and `tab.waitForText('Saved "Dune" to your wishlist.')` finds the toast. `tab.observe()` lists the tabs `Ranked, 0 items` and `Wishlist, 1 item`; click the Wishlist tab → the row `Dune, on your wishlist` and the button `Remove Dune from wishlist` are listed and the empty-list card is gone. Read-back: `curl -s -H "Authorization: Bearer $(cat .verify/token)" "$API_URL/api/lists/$LIST_ID/wishes" | tee wishes.json | jq -c '[.[].name]'` → `["Dune"]`.
+- `tab.reload()` → the app reopens the list (`tab.waitForSelector('aria/Back')`) with the title `Verify A v2` and the description `Notes`, on the Wishlist view with the row `Dune, on your wishlist`; the edits and the view survived. Another list opens on Ranked.
+- Details: click the row `Dune, on your wishlist` → a sheet titled `Dune` with `aria/Rank it`, `aria/Remove from wishlist` and `aria/Close details`, and no `Which is better?`; `aria/Close details` closes it.
+- Remove: click `Remove Dune from wishlist` (by id from `tab.observe()`) → the row disappears at once with no confirm dialog, `Your wishlist is empty` shows, and the same read-back now prints `[]`.
 - Click `aria/Back` → Home, with the card `Verify A v2, 0 items`.
 - Delete: open the list, `aria/List options`, then click `aria/Delete list` → a confirm dialog reading `Delete list` / `Are you sure you want to delete this list? All items will be permanently deleted.`. Dismiss (the tab stays on `setDialogs('dismiss')`) → the dialog closes and the list stays open. Repeat `aria/Delete list` with `setDialogs('accept')`, then back to `setDialogs('dismiss')` → Home appears without the card (the empty-state card shows when it was the only list), and `curl … "$API_URL/api/lists/"` no longer contains the title.
 
@@ -42,3 +48,5 @@ Precondition for every bullet below: a list `Verify A` exists (create it through
 - `Delete list` confirmation is a browser confirm dialog (title, blank line, message). There is no undo.
 - `Save` with nothing changed closes the sheet without a request; an empty title shows "Title is required" and keeps the sheet open.
 - On web the list title is a heading, not a button: `tab.observe({ includeAll: true })` lists it, and clicking it opens the options sheet.
+- The tabs, the wishlist rows and their `Remove` buttons have dynamic labels (`Wishlist, <N> items`, `<name>, on your wishlist`, `Remove <name> from wishlist`): find them with `tab.observe()`. Rows are disabled while a sheet is open or the list is loading.
+- A wishlist entry's name and description cannot be edited, only its emoji: remove and re-add. `Remove` has no undo.

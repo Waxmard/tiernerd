@@ -6,11 +6,7 @@ React Native mobile app built with Expo SDK 58.
 
 User-facing flows live in [README.md](../README.md#ranking-lists).
 
-Home shows the most recently modified lists first, including when displaying cached lists. Editing an item updates its list's modification time; opening a list does not.
-
-Previously opened lists show saved items, order, ranking mode, scores, and available list metadata while refreshing from the API. Cached empty lists also appear without waiting for the refresh. You can read cached items, but changing the ranking mode, adding, editing, deleting, or starting a ranking requires successful live validation of the list and its items. If a refresh fails, saved content stays visible with a retry action; deleted or inaccessible lists clear when the API confirms they are unavailable. Cache storage is best effort and never confirms a write.
-
-A saved list position is restored for up to 24 hours as items load. Dragging takes priority over the saved position.
+Cached lists are best effort and never confirm a write. Changing the ranking mode, adding, editing, deleting, or starting a ranking requires successful live validation of the list and its items.
 
 Lists show an emoji, not a cover photo. In **Profile**, **Workspace background** can be one of four built-in scenes (Ridgeline, Dusk, Meadow, Shore), a **Solid** canvas, or **My photo**, a photo chosen from the device, and **Background opacity** sets how strongly it shows. Your photo is uploaded to private storage on your account, so it follows you to your other devices; choosing another background removes it. Photos created with Apple Intelligence can be imported after saving them to Photos. The app does not include image generation or camera capture.
 

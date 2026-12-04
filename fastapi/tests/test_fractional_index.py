@@ -1,5 +1,3 @@
-"""Tests for fractional indexing."""
-
 import pytest
 
 from app.core.fractional_index import (

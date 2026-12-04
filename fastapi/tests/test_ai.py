@@ -1,5 +1,3 @@
-"""Tests for the AI emoji suggestion endpoint and service."""
-
 from typing import Any
 
 import pytest
@@ -13,7 +11,7 @@ from app.core.constants import (
     AI_UNAVAILABLE_ERROR,
     LIST_NOT_FOUND_ERROR,
 )
-from app.db.models import List as ListModel
+from app.db.models import List as ListModel, Wish as WishModel
 from app.services import emoji_suggestion, gemini, item_suggestion
 from app.settings import get_settings
 
@@ -131,6 +129,37 @@ class TestFillItemEmojisEndpoint:
             "Pizza": "🍕",
             "Sushi": "🍣",
             "Broken": None,
+        }
+
+    async def test_fills_wishlist_entries_without_an_emoji(
+        self,
+        client: AsyncClient,
+        auth_headers: dict,
+        test_db: AsyncSession,
+        test_list: ListModel,
+        monkeypatch: MonkeyPatch,
+    ):
+        self._configure(monkeypatch)
+        test_db.add_all(
+            [
+                WishModel(list_id=test_list.list_id, name="Tacos"),
+                WishModel(list_id=test_list.list_id, name="Ramen", icon="🍜"),
+            ]
+        )
+        await test_db.commit()
+
+        response = await client.post(
+            f"/api/ai/lists/{test_list.list_id}/item-emojis", headers=auth_headers
+        )
+        assert response.status_code == 200
+        assert response.json() == {"updated": 1, "remaining": 0}
+
+        wishes = await client.get(
+            f"/api/lists/{test_list.list_id}/wishes", headers=auth_headers
+        )
+        assert {wish["name"]: wish["icon"] for wish in wishes.json()} == {
+            "Tacos": "🍕",
+            "Ramen": "🍜",
         }
 
     async def test_rejects_another_users_list(
@@ -262,30 +291,42 @@ class TestSuggestEmojiService:
 
 
 class TestSuggestNextItemService:
-    def test_returns_first_line_and_sends_existing_names(
+    def test_returns_first_line_and_sends_ranked_and_avoided_names(
         self, monkeypatch: MonkeyPatch
     ):
         calls = _patch_gemini(monkeypatch, '"WALL-E"\nIt is a classic.')
         assert (
-            item_suggestion.suggest_next_item("Pixar movies", "", ["Up", "Coco"])
+            item_suggestion.suggest_next_item(
+                "Pixar movies", "", ["Up", "Coco"], ["Cars"]
+            )
             == "WALL-E"
         )
         body = calls[0][1]["json"]
         assert (
             body["contents"][0]["parts"][0]["text"]
-            == "List: Pixar movies\nAlready in the list:\n- Up\n- Coco"
+            == "List: Pixar movies\nRanked, top first:\n- Up\n- Coco"
+            "\nDo not suggest:\n- Cars"
         )
 
     @pytest.mark.parametrize(
-        ("text", "existing"),
-        [("", []), ("x" * 61, []), ("up", ["Up"])],
+        ("text", "ranked", "avoid"),
+        [
+            ("", [], []),
+            ("x" * 61, [], []),
+            ("up", ["Up"], []),
+            ("cars", [], ["Cars"]),
+        ],
     )
     def test_rejects_unusable_replies(
-        self, monkeypatch: MonkeyPatch, text: str, existing: list[str]
+        self,
+        monkeypatch: MonkeyPatch,
+        text: str,
+        ranked: list[str],
+        avoid: list[str],
     ):
         _patch_gemini(monkeypatch, text)
         with pytest.raises(ValueError):
-            item_suggestion.suggest_next_item("Pixar movies", "", existing)
+            item_suggestion.suggest_next_item("Pixar movies", "", ranked, avoid)
 
 
 class TestSuggestNextItemEndpoint:
@@ -305,12 +346,16 @@ class TestSuggestNextItemEndpoint:
     ):
         received: dict[str, Any] = {}
 
-        def fake(list_title: str, description: str, existing: list[str]) -> str:
-            received.update(list_title=list_title, existing=existing)
+        def fake(
+            list_title: str, description: str, ranked: list[str], avoid: list[str]
+        ) -> str:
+            received.update(list_title=list_title, ranked=ranked, avoid=avoid)
             return "Ramen"
 
         self._configure(monkeypatch, fake)
         test_db.add(item_factory(name="Pizza"))
+        test_db.add(item_factory(name="Ramen"))
+        test_db.add(WishModel(list_id=test_list.list_id, name="Tacos"))
         await test_db.commit()
 
         response = await client.post(
@@ -320,7 +365,11 @@ class TestSuggestNextItemEndpoint:
         )
         assert response.status_code == 200
         assert response.json() == {"name": "Ramen"}
-        assert received == {"list_title": "Test List", "existing": ["Pizza", "Sushi"]}
+        assert received == {
+            "list_title": "Test List",
+            "ranked": ["Ramen", "Pizza"],
+            "avoid": ["Tacos", "Sushi"],
+        }
 
     async def test_rejects_another_users_list(
         self,

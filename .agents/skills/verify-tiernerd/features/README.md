@@ -36,8 +36,8 @@ A journey that needs more than this (a list, items, a ranking mode) says how to 
 
 ## Selector convention
 
-- `` `aria/<label>` `` is written only for a label that appears verbatim in `frontend/src` as a whole string literal or JSX text. `make feature-map` (also in `make ci` and the pre-commit hook) fails when an `` `aria/…` `` label is not in the source, a feature file is missing from the index below, or a source file is missing from the Source map.
-- Dynamic labels (list cards `<title>, <N> items`, item rows `<name>, rank <N>, <X> out of 10`, ranking choices, `Change emoji for <name>`), labels that appear more than once on one screen, and confirm dialogs are never written as `` `aria/…` ``. Describe them in words and drive them from `tab.observe()` and the dialog steps in `../SKILL.md`.
+- `` `aria/<label>` `` is written only for a label that appears verbatim in `frontend/src` as a whole string literal or JSX text. `make feature-map` (also in `make ci` and the pre-commit hook) enforces the index, Source map and selector labels.
+- Dynamic labels (list cards `<title>, <N> items`, item rows `<name>, rank <N>, <X> out of 10`, ranking choices, the list view tabs `Ranked, <N> items` and `Wishlist, <N> items`, wishlist rows `<name>, on your wishlist` and `Remove <name> from wishlist`, `Change emoji for <name>`), labels that appear more than once on one screen, and confirm dialogs are never written as `` `aria/…` ``. Describe them in words and drive them from `tab.observe()` and the dialog steps in `../SKILL.md`.
 - A sheet keeps the screen behind it in the page, so a sheet button that shares a label with a control behind it (`Create` on Home) is clicked by id from `tab.observe()`.
 - Type with `tab.fill` on the field.
 - Wait on text or a selector (`waitForText`, `waitForSelector`). No fixed sleeps.
@@ -50,8 +50,8 @@ The full sweep runs only when the user asks; a normal drive is scoped by the Sou
 
 - [account](account.md): sign-in gate, session restore, profile, appearance, workspace background, sign out
 - [lists-home](lists-home.md): home list, empty state, create list, sort and manual order, pull to refresh, load error
-- [list-detail](list-detail.md): list header, title and description edit, options sheet, ranking mode, delete list
-- [add-and-rank](add-and-rank.md): add an item, comparison flow, undo, discard, result sheet, first-item skip
+- [list-detail](list-detail.md): list header, title and description edit, options sheet, ranking mode, wishlist, delete list
+- [add-and-rank](add-and-rank.md): add an item, add to wishlist, comparison flow, undo, discard, result sheet, first-item skip
 - [item-detail](item-detail.md): item details, edit, manual score, re-rank, delete item
 - [emoji-and-ai](emoji-and-ai.md): emoji picker for lists and items, suggest list, suggest next, bulk emoji fill
 - [offline-sync](offline-sync.md): outbox queueing and flush, offline-disabled actions, error toasts
@@ -70,8 +70,9 @@ Which feature file to drive for a changed source file. Paths are relative to `fr
 - `components/ListRankingOptions.tsx` → [list-detail](list-detail.md), [lists-home](lists-home.md)
 - `screens/ListDetailScreen.tsx` → [list-detail](list-detail.md), [add-and-rank](add-and-rank.md)
 - `components/AddItemContent.tsx`, `components/RankingContent.tsx`, `components/ListDetailWorkspaceHost.tsx`, `components/ListDetailItemRow.tsx`, `components/useItemWorkspace.ts` → [add-and-rank](add-and-rank.md), [item-detail](item-detail.md)
+- `components/WishlistSection.tsx`, `components/ListViewToggle.tsx`, `components/WishDetailContent.tsx`, `components/useWishlist.ts` → [list-detail](list-detail.md), [add-and-rank](add-and-rank.md)
 - `components/ItemDetailContent.tsx` → [item-detail](item-detail.md)
-- `components/EmojiPicker.tsx`, `components/useItemEmojiFill.ts` → [emoji-and-ai](emoji-and-ai.md)
+- `components/EmojiPicker.tsx`, `components/useItemEmojiFill.ts`, `components/useSuggestNextItem.ts` → [emoji-and-ai](emoji-and-ai.md)
 - `design-system/components/Emoji.tsx` → [emoji-and-ai](emoji-and-ai.md), [lists-home](lists-home.md)
 - `providers/SyncProvider.tsx` → [offline-sync](offline-sync.md)
 - `providers/NotificationProvider.tsx` → [offline-sync](offline-sync.md), [emoji-and-ai](emoji-and-ai.md)

@@ -19,7 +19,6 @@ bearer_scheme = HTTPBearer(auto_error=False)
 def create_access_token(
     subject: UUID | str, expires_delta: timedelta | None = None
 ) -> str:
-    """Create a JWT access token."""
     settings = get_settings()
     if expires_delta:
         expire = datetime.now(UTC) + expires_delta
@@ -38,7 +37,6 @@ async def get_current_user(
     db: AsyncSession = Depends(get_db),
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> UserModel:
-    """Get the current authenticated user."""
     settings = get_settings()
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,

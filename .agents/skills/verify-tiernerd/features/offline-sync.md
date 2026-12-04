@@ -4,7 +4,7 @@ Changes are saved on the device first, queued in an outbox, and sent to the serv
 
 ## Sub-features
 
-- Outbox: every list, item, and ranking change is applied locally at once, then queued under the AsyncStorage key `outbox:v1:<user id>` and sent in order. The screen shows the local result whether or not the server answered. The Home sort choice and manual list order are queued the same way.
+- Outbox: every list, item, ranking, and wishlist change is applied locally at once, then queued under the AsyncStorage key `outbox:v1:<user id>` and sent in order. The screen shows the local result whether or not the server answered. The Home sort choice and manual list order are queued the same way.
 - Flush: runs after each change, when the app becomes active, when the connection state changes to online, when the user session loads, and on every Home refresh. A request that fails to connect or times out (10 seconds) or gets a 5xx keeps the op queued; nothing is lost and no queue toast appears.
 - Rejected ops: a 409 rolls the local change back and shows the server message; a 422 keeps the op and shows `Saved on this device — sync failed: <message>`; a 404 on a list or item edit shows `A list you edited was deleted on another device. Your edit was discarded.` or `An item you edited was deleted on another device. Your edit was discarded.`; a missing token shows `Sign in again to save your pending changes.`
 - Load failure: a failed Home refresh shows the toast `Unable to reach the server. Check your connection and try again.`; with no cached lists Home shows the card `Couldn't load your lists` with `Try again`.
@@ -24,7 +24,7 @@ There is no screen for it. A user meets it by changing data while the server is 
 - Click `aria/Cancel` → the sheet closes and Home lists a row `Queued A, 0 items`, although the server never saw it.
 - `tab.waitForText('Unable to reach the server. Check your connection and try again.')` → the toast shows (it comes from Home's background refresh), and Home still lists `Queued A, 0 items` with no `Couldn't load your lists` card.
 - Read the outbox from the page's storage: `await tab.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([key]) => key.startsWith('outbox:v1:'))))` → one entry whose JSON text contains `"kind":"list.create"` and `Queued A`.
-- AI is not queued: click `aria/Create`, click `aria/Suggest list` → after up to 10 seconds the toast `Unable to reach the server. Check your connection and try again.` shows and no `Create New List` sheet opens.
+- AI is not queued: click `aria/Create`, click `aria/Suggest list` → after up to 10 seconds the toast `Unable to reach the server. Check your connection and try again.` shows and no `Create new list` sheet opens.
 - Restore the server: `kill -CONT "$BACKEND_PID"`, then `tab.reload()` and wait for `My lists` → the page reloads on Home.
 - Flush proof: `for i in $(seq 30); do curl -s -H "Authorization: Bearer $(cat .verify/token)" "$API_URL/api/lists/" | grep -q "Queued A" && break; sleep 1; done; curl -s -H "Authorization: Bearer $(cat .verify/token)" "$API_URL/api/lists/" | jq '.[] | {title}'` → `Queued A` is returned by the server; Home still lists `Queued A, 0 items`; the outbox read above now shows the `outbox:v1:` value as `[]`.
 
