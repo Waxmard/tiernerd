@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.20.0](https://github.com/Waxmard/tiernerd/compare/v0.19.0...v0.20.0) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* add a wishlist to each list ([#155](https://github.com/Waxmard/tiernerd/issues/155))
+
+### Features
+
+* add a wishlist to each list ([#155](https://github.com/Waxmard/tiernerd/issues/155)) ([be83a49](https://github.com/Waxmard/tiernerd/commit/be83a494d9306b3d885c5addac8244889be22d7c))
+
 ## [0.19.0](https://github.com/Waxmard/tiernerd/compare/v0.18.0...v0.19.0) (2026-11-30)
 
 
