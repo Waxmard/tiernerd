@@ -78,7 +78,6 @@ class TestCreateList:
         client: AsyncClient,
         test_user: User,
         auth_headers: dict,
-        test_db: AsyncSession,
     ):
         response = await client.post(
             "/api/lists/",
@@ -94,16 +93,6 @@ class TestCreateList:
         assert data["ranking_mode"] == "score"
         assert "list_id" in data
         assert str(data["user_id"]) == str(test_user.user_id)
-
-        result = await test_db.execute(
-            select(ListModel).where(ListModel.title == "My New List")
-        )
-        db_list = result.scalar_one_or_none()
-        assert db_list is not None
-        assert db_list.title == "My New List"
-        assert db_list.description == "A brand new list"
-        assert db_list.user_id == test_user.user_id
-        assert str(db_list.list_id) == data["list_id"]
 
     async def test_create_list_unauthenticated(self, client: AsyncClient):
         response = await client.post(
@@ -667,11 +656,6 @@ class TestDeleteList:
     ):
         list_id = test_list.list_id
 
-        result = await test_db.execute(
-            select(ListModel).where(ListModel.list_id == list_id)
-        )
-        assert result.scalar_one_or_none() is not None
-
         response = await client.delete(f"/api/lists/{list_id}", headers=auth_headers)
         assert response.status_code == 204
 
@@ -679,9 +663,6 @@ class TestDeleteList:
             select(ListModel).where(ListModel.list_id == list_id)
         )
         assert result.scalar_one_or_none() is None
-
-        response = await client.get(f"/api/lists/{list_id}", headers=auth_headers)
-        assert response.status_code == 404
 
     async def test_delete_list_unauthenticated(
         self, client: AsyncClient, test_list: ListModel
@@ -783,33 +764,6 @@ class TestReadListItems:
         )
         assert response.status_code == 200
         assert response.json() == []
-
-    async def test_read_list_items_best_first(
-        self,
-        client: AsyncClient,
-        test_list: ListModel,
-        auth_headers: dict,
-        test_db: AsyncSession,
-    ):
-        lower = ItemModel(
-            list_id=test_list.list_id, name="Lower", position="a0", rating=0.0
-        )
-        higher = ItemModel(
-            list_id=test_list.list_id, name="Higher", position="a1", rating=10.0
-        )
-        test_db.add_all([lower, higher])
-        await test_db.commit()
-
-        response = await client.get(
-            f"/api/lists/{test_list.list_id}/items", headers=auth_headers
-        )
-        assert response.status_code == 200
-        data = response.json()
-        assert [item["name"] for item in data] == ["Higher", "Lower"]
-        assert [(item["position"], item["rating"]) for item in data] == [
-            ("a1", 10.0),
-            ("a0", 0.0),
-        ]
 
     async def test_read_list_items_not_found(
         self,

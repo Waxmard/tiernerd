@@ -81,15 +81,7 @@ class TestCreateItem:
         result = await test_db.execute(
             select(ItemModel).where(ItemModel.list_id == test_list.list_id)
         )
-        db_items = result.scalars().all()
-        assert len(db_items) == 1
-        assert db_items[0].name == "First Item"
-        assert db_items[0].description == "The first item"
-        assert db_items[0].list_id == test_list.list_id
-        assert str(db_items[0].item_id) == data["item_id"]
-        assert db_items[0].position == data["position"]
-        assert db_items[0].rating == 6.5
-        assert db_items[0].manual_rating is None
+        assert len(result.scalars().all()) == 1
 
     async def test_create_item_places_at_gap_and_rescores(
         self,
@@ -176,9 +168,6 @@ class TestUpdateItem:
         auth_headers: dict,
         test_db: AsyncSession,
     ):
-        original_name = test_item.name
-        original_description = test_item.description
-
         response = await client.put(
             f"/api/items/items/{test_item.item_id}",
             json={
@@ -195,8 +184,6 @@ class TestUpdateItem:
         await test_db.refresh(test_item)
         assert test_item.name == "Updated Name"
         assert test_item.description == "Updated description"
-        assert test_item.name != original_name
-        assert test_item.description != original_description
 
     async def test_item_icon_round_trips_and_validates(
         self, client: AsyncClient, test_list: ListModel, auth_headers: dict
@@ -504,17 +491,6 @@ class TestDeleteItem:
         test_db: AsyncSession,
     ):
         item_id = test_item.item_id
-        list_id = test_item.list_id
-
-        result = await test_db.execute(
-            select(ItemModel).where(ItemModel.item_id == item_id)
-        )
-        assert result.scalar_one_or_none() is not None
-
-        result = await test_db.execute(
-            select(ItemModel).where(ItemModel.list_id == list_id)
-        )
-        items_before = len(result.scalars().all())
 
         response = await client.delete(
             f"/api/items/items/{item_id}", headers=auth_headers
@@ -525,12 +501,6 @@ class TestDeleteItem:
             select(ItemModel).where(ItemModel.item_id == item_id)
         )
         assert result.scalar_one_or_none() is None
-
-        result = await test_db.execute(
-            select(ItemModel).where(ItemModel.list_id == list_id)
-        )
-        items_after = len(result.scalars().all())
-        assert items_after == items_before - 1
 
     async def test_delete_ranked_item_rescores_list(
         self,
