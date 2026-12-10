@@ -4,7 +4,9 @@ A single list: header, title and description editing, the options sheet, ranking
 
 ## Sub-features
 
-- Header: `Back` (reads "Lists"), `Ask AI` (sparkle, see `emoji-and-ai.md`), `List options` (gear), and `Open profile`; once the page scrolls past the title, the title moves into the header bar.
+- Header: `Back` (reads "Lists"), `Share list` (share icon), `List options` (gear), and `Open profile`; once the page scrolls past the title, the title moves into the header bar.
+- `Share list` hands the list to the system share sheet as plain text: `List: <title>`, the description, the ranked items best first (with `(<X>/10)` in scores mode, and each item's description), then the wishlist. Empty parts are left out. It works offline and is disabled when `List options` is.
+- The share sheet itself, with Copy and the installed apps (needs iPhone).
 - Title block: the list title (a button labelled with the title), the description under it when one is set, and the list emoji when one is set (`List emoji: <emoji>`, covered in `emoji-and-ai.md`).
 - Empty list: a dashed card "Add your first item" / "Add an item, then compare to rank it." (label `Add your first item. Add an item, then compare to rank it.`) opens the add sheet (see `add-and-rank.md`).
 - Options sheet (`List options`): `Title`, `Description`, `List emoji`, a `Ranking mode` choice (`Ranked positions` or `Scores out of 10`), `Delete list`, `Cancel`, and `Save`. `Title` and `Description` show `Clear Title` / `Clear Description` when they hold text.
@@ -21,6 +23,7 @@ A single list: header, title and description editing, the options sheet, ranking
 - Home → `Create` → `New list` → type a title → `Create` → add a first item (the app opens the new list).
 - A relaunch may reopen the last open list (session restore); `Back` leaves it.
 - Open a list, `Add` → `Add item` → type a name → `Add to wishlist`, then tap the `Wishlist` tab. On the `Wishlist` tab, tap the empty card or `Add` → `Add to wishlist`. `Suggest next` → `Add to wishlist` does the same (see `emoji-and-ai.md`).
+- `Share list` is in the header, left of `List options`.
 
 Precondition for every bullet below: a list `Verify A` exists (create it through `lists-home.md`) and is open.
 
@@ -35,6 +38,7 @@ Precondition for every bullet below: a list `Verify A` exists (create it through
 - Ranking mode: `aria/List options`, then click the `Scores out of 10. Based on list order, with optional manual scores.` radio (from `tab.observe()`; the checked one is the filled circle in the screenshot) → `aria/Save` → `api.json` shows `"ranking_mode": "score"`. Reopen, click the `Ranked positions. 1, 2, 3 — best first.` radio, `aria/Save` → `"ranking_mode": "rank"` (a new list starts in rank mode, so choosing `Ranked positions` first would send nothing). With an item in the list (for example `Verify C` from `lists-home.md`), rows read `<name>, rank <N>` in rank mode and `<name>, rank <N>, <X> out of 10` in scores mode.
 - Wishlist: click the card `Add your first item. Add an item, then compare to rank it.`, `tab.fill` `Name` with `Dune` (find the field with `tab.observe()`), then click `aria/Add to wishlist` → the sheet closes without a comparison and `tab.waitForText('Saved "Dune" to your wishlist.')` finds the toast. `tab.observe()` lists the tabs `Ranked, 0 items` and `Wishlist, 1 item`; click the Wishlist tab → the row `Dune, on your wishlist` and the button `Remove Dune from wishlist` are listed and the empty-list card is gone. Read-back: `curl -s -H "Authorization: Bearer $(cat .verify/token)" "$API_URL/api/lists/$LIST_ID/wishes" | tee wishes.json | jq -c '[.[].name]'` → `["Dune"]`.
 - `tab.reload()` → the app reopens the list (`tab.waitForSelector('aria/Back')`) with the title `Verify A v2` and the description `Notes`, on the Wishlist view with the row `Dune, on your wishlist`; the edits and the view survived. Another list opens on Ranked.
+- Share list: record what the app hands to the share sheet with `await tab.evaluate(() => { window.__shared = null; navigator.share = (data) => { window.__shared = data; return Promise.resolve(); }; })`, click `aria/Share list`, then `await tab.evaluate(() => window.__shared.text)` → exactly `List: Verify A v2\nDescription: Notes\n\nWishlist, not ranked yet:\n- Dune`. The recorder only reads what the app sends; it stands in for the share sheet, which a browser cannot show.
 - Details: click the row `Dune, on your wishlist` → a sheet titled `Dune` with `aria/Rank it`, `aria/Remove from wishlist` and `aria/Close details`, and no `Which is better?`; `aria/Close details` closes it.
 - Remove: click `Remove Dune from wishlist` (by id from `tab.observe()`) → the row disappears at once with no confirm dialog, `Your wishlist is empty` shows, and the same read-back now prints `[]`.
 - Click `aria/Back` → Home, with the card `Verify A v2, 0 items`.
@@ -43,6 +47,7 @@ Precondition for every bullet below: a list `Verify A` exists (create it through
 ## Gotchas
 
 - `List options` is disabled while the list is loading or while an item sheet is open; wait for the title and `Add your first item…` (or the rows) before clicking it.
+- `Share list` is disabled under the same conditions as `List options`. Without the recorder, a browser with no share support shows the toast `Couldn't open the share sheet.`
 - `Title` and `Description` each appear twice in the sheet (section label and input); `aria/Title` and `aria/Description` reach the input because the section label is plain text. `Clear Title` and `Clear Description` appear while a field holds text.
 - The ranking radios and the item rows have dynamic labels; use `tab.observe()`.
 - `Delete list` confirmation is a browser confirm dialog (title, blank line, message). There is no undo.

@@ -3,6 +3,7 @@ import type { LayoutChangeEvent } from 'react-native';
 import { Pressable, Text, View } from 'react-native';
 import { Emoji } from '../design-system/components';
 import type { ListIcon } from '../design-system/tokens/colors';
+import type { Item, Wish } from '../services/itemsService';
 import type {
   ListOptionsInput,
   ListRankingMode,
@@ -13,14 +14,13 @@ import {
   NavProfileButton,
   ScreenNavBar,
 } from './ImmersiveBoard';
-import { ListAskAI } from './ListAskAI';
 import {
   type ListOptionsHandle,
   ListRankingOptions,
 } from './ListRankingOptions';
+import { ListShareButton } from './ListShareButton';
 
 interface ListNavBarProps {
-  listId: string;
   title: string;
   icon: ListIcon | null;
   scrolled: boolean;
@@ -28,6 +28,8 @@ interface ListNavBarProps {
   optionsKey: string;
   rankingMode: ListRankingMode;
   optionsDisabled: boolean;
+  items: Item[];
+  wishes: Wish[];
   optionsRef: Ref<ListOptionsHandle>;
   onSaveOptions: (options: ListOptionsInput) => Promise<void>;
   onOptionsVisibilityChange: (open: boolean) => void;
@@ -40,7 +42,6 @@ interface ListNavBarProps {
 }
 
 export function ListNavBar({
-  listId,
   title,
   icon,
   scrolled,
@@ -48,6 +49,8 @@ export function ListNavBar({
   optionsKey,
   rankingMode,
   optionsDisabled,
+  items,
+  wishes,
   optionsRef,
   onSaveOptions,
   onOptionsVisibilityChange,
@@ -65,12 +68,13 @@ export function ListNavBar({
       <NavBarTitle visible={scrolled}>
         {emoji ? `${emoji} ${title}` : title}
       </NavBarTitle>
-      <ListAskAI
-        key={`ask:${optionsKey}`}
-        listId={listId}
-        listTitle={title}
+      <ListShareButton
+        title={title}
+        description={description}
+        rankingMode={rankingMode}
+        items={items}
+        wishes={wishes}
         disabled={optionsDisabled}
-        onVisibilityChange={onOptionsVisibilityChange}
       />
       <ListRankingOptions
         ref={optionsRef}

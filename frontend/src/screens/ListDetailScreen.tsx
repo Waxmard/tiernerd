@@ -672,7 +672,6 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
   return (
     <ImmersiveScreenShell>
       <ListNavBar
-        listId={listId}
         title={detailsTitle}
         icon={listIcon}
         scrolled={nav.scrolled}
@@ -680,6 +679,8 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
         optionsKey={screenIdentity}
         rankingMode={rankingMode}
         optionsDisabled={optionsDisabled}
+        items={items}
+        wishes={wishlist.wishes}
         optionsRef={optionsRef}
         onSaveOptions={updateListOptions}
         onOptionsVisibilityChange={setOptionsOpen}

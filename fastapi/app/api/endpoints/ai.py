@@ -20,8 +20,6 @@ from app.schemas.ai import (
     EmojiSuggestionRequest,
     EmojiSuggestions,
     ItemSuggestion,
-    ListAnswer,
-    ListQuestionRequest,
     ListSuggestion,
     SuggestionRequest,
 )
@@ -29,7 +27,6 @@ from app.schemas.user import User
 from app.services.auth import get_current_user
 from app.services.emoji_suggestion import suggest_emojis
 from app.services.item_suggestion import suggest_next_item, suggest_next_list
-from app.services.list_question import answer_list_question
 from app.services.list_service import get_items_best_first
 from app.settings import get_settings
 
@@ -196,55 +193,6 @@ async def suggest_next_list_item(
         ) from None
 
     return {"name": name}
-
-
-@router.post("/lists/{list_id}/answer", response_model=ListAnswer)
-async def ask_list_question(
-    list_id: uuid.UUID,
-    payload: ListQuestionRequest,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-) -> Any:
-    """
-    Answer a question about one list from its ranked items and wishlist.
-    """
-    list_obj = await list_crud.get_by_id_and_user(db, list_id, current_user.user_id)
-    if list_obj is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=LIST_NOT_FOUND_ERROR
-        )
-    title = list_obj.title.strip()
-    description = (list_obj.description or "")[:500].strip()
-    scored = list_obj.ranking_mode == "score"
-    ranked = [
-        (item.name, item.rating if scored else None, item.description or "")
-        for item in get_items_best_first(await item_crud.get_by_list_id(db, list_id))
-    ]
-    wishlist = [
-        (wish.name, wish.description or "")
-        for wish in await wish_crud.get_by_list_id(db, list_id)
-    ]
-    history = [(turn.question, turn.answer) for turn in payload.history]
-    await db.commit()
-
-    try:
-        answer = await asyncio.to_thread(
-            answer_list_question,
-            title,
-            description,
-            ranked,
-            wishlist,
-            history,
-            payload.question,
-        )
-    except Exception:
-        logger.warning("List answer failed", exc_info=True)
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=AI_UNAVAILABLE_ERROR,
-        ) from None
-
-    return {"answer": answer}
 
 
 @router.post("/next-list", response_model=ListSuggestion)
