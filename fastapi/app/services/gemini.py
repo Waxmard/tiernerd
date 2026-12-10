@@ -16,7 +16,12 @@ def _session() -> AuthorizedSession:
     return AuthorizedSession(credentials)
 
 
-def generate_text(system_prompt: str, prompt: str, temperature: float = 0) -> str:
+def generate_text(
+    system_prompt: str,
+    prompt: str,
+    temperature: float = 0,
+    max_output_tokens: int = 64,
+) -> str:
     settings = get_settings()
     response = _session().post(
         f"https://aiplatform.googleapis.com/v1/projects/{settings.AI_PROJECT}"
@@ -25,7 +30,10 @@ def generate_text(system_prompt: str, prompt: str, temperature: float = 0) -> st
         json={
             "systemInstruction": {"parts": [{"text": system_prompt}]},
             "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": temperature, "maxOutputTokens": 64},
+            "generationConfig": {
+                "temperature": temperature,
+                "maxOutputTokens": max_output_tokens,
+            },
         },
     )
     response.raise_for_status()

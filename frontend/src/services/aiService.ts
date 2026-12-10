@@ -7,6 +7,11 @@ export interface EmojiSuggestionTarget {
   listTitle?: string | null;
 }
 
+export interface ListQuestionTurn {
+  question: string;
+  answer: string;
+}
+
 export const aiService = {
   suggestEmojis: (
     target: EmojiSuggestionTarget,
@@ -54,4 +59,18 @@ export const aiService = {
     api
       .post<{ title: string }>('/api/ai/next-list', { exclude }, token)
       .then((response) => response.title),
+
+  askList: (
+    listId: string,
+    question: string,
+    history: ListQuestionTurn[],
+    token: string
+  ): Promise<string> =>
+    api
+      .post<{ answer: string }>(
+        `/api/ai/lists/${listId}/answer`,
+        { question, history },
+        token
+      )
+      .then((response) => response.answer),
 };

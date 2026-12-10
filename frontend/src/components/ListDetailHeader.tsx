@@ -13,12 +13,14 @@ import {
   NavProfileButton,
   ScreenNavBar,
 } from './ImmersiveBoard';
+import { ListAskAI } from './ListAskAI';
 import {
   type ListOptionsHandle,
   ListRankingOptions,
 } from './ListRankingOptions';
 
 interface ListNavBarProps {
+  listId: string;
   title: string;
   icon: ListIcon | null;
   scrolled: boolean;
@@ -38,6 +40,7 @@ interface ListNavBarProps {
 }
 
 export function ListNavBar({
+  listId,
   title,
   icon,
   scrolled,
@@ -62,6 +65,13 @@ export function ListNavBar({
       <NavBarTitle visible={scrolled}>
         {emoji ? `${emoji} ${title}` : title}
       </NavBarTitle>
+      <ListAskAI
+        key={`ask:${optionsKey}`}
+        listId={listId}
+        listTitle={title}
+        disabled={optionsDisabled}
+        onVisibilityChange={onOptionsVisibilityChange}
+      />
       <ListRankingOptions
         ref={optionsRef}
         key={optionsKey}

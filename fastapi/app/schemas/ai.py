@@ -35,3 +35,24 @@ class ItemSuggestion(BaseModel):
 
 class ListSuggestion(BaseModel):
     title: str
+
+
+MAX_ANSWER_LENGTH = 2000
+
+
+class ListQuestionTurn(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    question: str = Field(min_length=1, max_length=500)
+    answer: str = Field(min_length=1, max_length=MAX_ANSWER_LENGTH)
+
+
+class ListQuestionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    question: str = Field(min_length=1, max_length=500)
+    history: list[ListQuestionTurn] = Field(default_factory=list, max_length=10)
+
+
+class ListAnswer(BaseModel):
+    answer: str

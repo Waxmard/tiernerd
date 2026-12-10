@@ -672,6 +672,7 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
   return (
     <ImmersiveScreenShell>
       <ListNavBar
+        listId={listId}
         title={detailsTitle}
         icon={listIcon}
         scrolled={nav.scrolled}

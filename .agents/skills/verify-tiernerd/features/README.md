@@ -53,7 +53,7 @@ The full sweep runs only when the user asks; a normal drive is scoped by the Sou
 - [list-detail](list-detail.md): list header, title and description edit, options sheet, ranking mode, wishlist, delete list
 - [add-and-rank](add-and-rank.md): add an item, add to wishlist, comparison flow, undo, discard, result sheet, first-item skip
 - [item-detail](item-detail.md): item details, edit, manual score, re-rank, delete item
-- [emoji-and-ai](emoji-and-ai.md): emoji picker for lists and items, suggest list, suggest next, bulk emoji fill
+- [emoji-and-ai](emoji-and-ai.md): emoji picker for lists and items, suggest list, suggest next, bulk emoji fill, ask AI
 - [offline-sync](offline-sync.md): outbox queueing and flush, offline-disabled actions, error toasts
 
 ## Source map
@@ -72,7 +72,7 @@ Which feature file to drive for a changed source file. Paths are relative to `fr
 - `components/AddItemContent.tsx`, `components/RankingContent.tsx`, `components/ListDetailWorkspaceHost.tsx`, `components/ListDetailItemRow.tsx`, `components/useItemWorkspace.ts` → [add-and-rank](add-and-rank.md), [item-detail](item-detail.md)
 - `components/WishlistSection.tsx`, `components/ListViewToggle.tsx`, `components/WishDetailContent.tsx`, `components/useWishlist.ts` → [list-detail](list-detail.md), [add-and-rank](add-and-rank.md)
 - `components/ItemDetailContent.tsx` → [item-detail](item-detail.md)
-- `components/EmojiPicker.tsx`, `components/useItemEmojiFill.ts`, `components/useSuggestNextItem.ts` → [emoji-and-ai](emoji-and-ai.md)
+- `components/EmojiPicker.tsx`, `components/ListAskAI.tsx`, `components/useItemEmojiFill.ts`, `components/useSuggestNextItem.ts` → [emoji-and-ai](emoji-and-ai.md)
 - `design-system/components/Emoji.tsx` → [emoji-and-ai](emoji-and-ai.md), [lists-home](lists-home.md)
 - `providers/SyncProvider.tsx` → [offline-sync](offline-sync.md)
 - `providers/NotificationProvider.tsx` → [offline-sync](offline-sync.md), [emoji-and-ai](emoji-and-ai.md)
