@@ -50,7 +50,7 @@ The full sweep runs only when the user asks; a normal drive is scoped by the Sou
 
 - [account](account.md): sign-in gate, session restore, profile, appearance, workspace background, sign out
 - [lists-home](lists-home.md): home list, empty state, create list, sort and manual order, pull to refresh, load error
-- [list-detail](list-detail.md): list header, title and description edit, options sheet, ranking mode, wishlist, delete list
+- [list-detail](list-detail.md): list header, title and description edit, options sheet, ranking mode, wishlist, delete list, share list
 - [add-and-rank](add-and-rank.md): add an item, add to wishlist, comparison flow, undo, discard, result sheet, first-item skip
 - [item-detail](item-detail.md): item details, edit, manual score, re-rank, delete item
 - [emoji-and-ai](emoji-and-ai.md): emoji picker for lists and items, suggest list, suggest next, bulk emoji fill
@@ -66,7 +66,7 @@ Which feature file to drive for a changed source file. Paths are relative to `fr
 - `screens/HomeScreen.tsx`, `components/CreateListModal.tsx` → [lists-home](lists-home.md), [emoji-and-ai](emoji-and-ai.md)
 - `components/ImmersiveBoard.tsx`, `design-system/components/ChoiceSelector.tsx` → [lists-home](lists-home.md), [list-detail](list-detail.md)
 - `design-system/components/BaseModalContent.tsx`, `design-system/components/SheetModal.tsx`, `design-system/components/Input.tsx`, `design-system/components/Button.tsx` → [lists-home](lists-home.md), [add-and-rank](add-and-rank.md)
-- `components/ListDetailHeader.tsx`, `components/useListDetailData.ts`, `components/useListViewRestore.ts` → [list-detail](list-detail.md)
+- `components/ListDetailHeader.tsx`, `components/ListShareButton.tsx`, `components/useListDetailData.ts`, `components/useListViewRestore.ts` → [list-detail](list-detail.md)
 - `components/ListRankingOptions.tsx` → [list-detail](list-detail.md), [lists-home](lists-home.md)
 - `screens/ListDetailScreen.tsx` → [list-detail](list-detail.md), [add-and-rank](add-and-rank.md)
 - `components/AddItemContent.tsx`, `components/RankingContent.tsx`, `components/ListDetailWorkspaceHost.tsx`, `components/ListDetailItemRow.tsx`, `components/useItemWorkspace.ts` → [add-and-rank](add-and-rank.md), [item-detail](item-detail.md)

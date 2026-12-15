@@ -74,6 +74,7 @@ The web build cannot show these. Report each one the change touches as not drive
 - VoiceOver actions;
 - safe-area insets;
 - haptics;
+- the iOS share sheet (`Share list` opens it);
 - anything in `frontend/ios` or a native dependency.
 
 ## Evidence
