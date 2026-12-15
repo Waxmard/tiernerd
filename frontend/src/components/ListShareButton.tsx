@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, Share } from 'react-native';
+import { Pressable } from 'react-native';
 import { useNotify } from '../providers/NotificationProvider';
 import { useThemeColors } from '../providers/ThemeProvider';
 import type { Item, Wish } from '../services/itemsService';
-import { buildListExport } from '../services/listExport';
+import { buildListExport, listExportFileName } from '../services/listExport';
 import type { ListRankingMode } from '../services/listsService';
+import { shareTextFile } from '../utils/shareTextFile';
 
 export function ListShareButton({
   title,
@@ -30,15 +31,10 @@ export function ListShareButton({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={() =>
-        Share.share({
-          message: buildListExport({
-            title,
-            description,
-            rankingMode,
-            items,
-            wishes,
-          }),
-        }).catch(() => notify("Couldn't open the share sheet."))
+        shareTextFile(
+          listExportFileName(title),
+          buildListExport({ title, description, rankingMode, items, wishes })
+        ).catch(() => notify("Couldn't open the share sheet."))
       }
       style={({ pressed }) =>
         pressed && !disabled ? { opacity: 0.7 } : undefined
