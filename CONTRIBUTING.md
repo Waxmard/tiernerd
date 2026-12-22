@@ -18,12 +18,12 @@ We follow [Conventional Commits](https://www.conventionalcommits.org/): `<type>(
 
 These types drive automated versioning (see [Deploys & Releases](#deploys--releases)), and `docs` / `chore` / `test` sections are hidden from the changelog.
 
-Let [git-ai](https://github.com/Waxmard/git-ai) draft the message from staged changes:
+Let [git-wax](https://github.com/Waxmard/git-wax) draft the message from staged changes:
 
 ```bash
 git add -A
-git-ai commit                     # prints a Conventional Commits message — review it
-git commit -m "$(git-ai commit)"  # …or commit with it in one line
+git-wax commit                     # prints a Conventional Commits message — review it
+git commit -m "$(git-wax commit)"  # …or commit with it in one line
 ```
 
 Repo-local guidance for it lives in [.git-ai-instructions](.git-ai-instructions).
