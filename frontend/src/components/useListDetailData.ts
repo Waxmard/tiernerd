@@ -416,6 +416,7 @@ export function useListDetailData({
             rankingMode: list.ranking_mode,
             metadataLoaded: true,
             hasMetadataSnapshot: true,
+            metadataFailed: false,
           })
         );
         return list;
@@ -434,6 +435,7 @@ export function useListDetailData({
               (previous) => ({
                 ...previous,
                 metadataLoaded: false,
+                metadataFailed: true,
               })
             );
           }
@@ -650,9 +652,9 @@ export function useListDetailData({
     );
     await clearPersistedList(lifecycle, version);
   }, [clearPersistedList, mutate, updateState]);
-  useEffect(() => {
+  const load = useCallback(() => {
     const lifecycle = lifecycleRef.current;
-    if (!lifecycle || lifecycle.identity !== identity) return;
+    if (!lifecycle || lifecycle.identity !== identity) return null;
     lifecycle.active = true;
     setState(createListDetailState(lifecycle.identity, lifecycle.routeTitle));
     itemsRef.current = [];
@@ -687,9 +689,7 @@ export function useListDetailData({
       })
       .catch(() => {});
     void reloadFromCache(true);
-    return () => {
-      deactivateLifecycle(lifecycle);
-    };
+    return lifecycle;
   }, [
     fetchItemsFor,
     identity,
@@ -697,6 +697,12 @@ export function useListDetailData({
     reloadFromCache,
     writeCachedSummary,
   ]);
+  useEffect(() => {
+    const lifecycle = load();
+    return () => {
+      if (lifecycle) deactivateLifecycle(lifecycle);
+    };
+  }, [load]);
 
   const visibleState =
     state.identity === identity
@@ -707,13 +713,17 @@ export function useListDetailData({
     isLoadingItems: visibleState.isLoadingItems,
     itemsLoaded: visibleState.itemsLoaded,
     hasItemsSnapshot: visibleState.hasItemsSnapshot,
-    itemsError: visibleState.itemsError,
     detailsTitle: visibleState.detailsTitle,
     listDescription: visibleState.listDescription,
     listIcon: visibleState.listIcon,
     rankingMode: visibleState.rankingMode,
     metadataLoaded: visibleState.metadataLoaded,
     hasMetadataSnapshot: visibleState.hasMetadataSnapshot,
+    loadFailed:
+      !visibleState.isLoadingItems &&
+      ((!visibleState.hasItemsSnapshot && visibleState.itemsError !== null) ||
+        (!visibleState.hasMetadataSnapshot && visibleState.metadataFailed)),
+    reload: load,
     refreshAfterMutation,
     updateListOptions,
     evictDeletedList,

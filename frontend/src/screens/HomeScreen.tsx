@@ -31,6 +31,7 @@ import {
   FloatingActions,
   ImmersiveScreenShell,
   ListBottomFade,
+  LoadErrorCard,
   NavBarTitle,
   NavProfileButton,
   ScreenNavBar,
@@ -39,7 +40,6 @@ import {
 import { useItemWorkspace } from '../components/useItemWorkspace';
 import {
   BaseModalContent,
-  Button,
   ChoiceSelector,
   Emoji,
   SheetModal,
@@ -582,23 +582,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   ) : loadFailed && !isLoading ? (
     <>
       {titleBlock}
-      <View className="mt-3 w-full items-center gap-3 rounded-2xl border border-card-line bg-card px-4 py-8 dark:border-card-line-dark dark:bg-card-dark">
-        <Emoji symbol="⚠️" size={40} />
-        <View className="items-center gap-1">
-          <Text className="text-title-medium font-semibold text-center text-card-ink dark:text-card-ink-dark">
-            Couldn't load your lists
-          </Text>
-          <Text className="text-body-medium text-center text-card-ink-muted dark:text-card-ink-muted-dark">
-            Check your connection and try again.
-          </Text>
-        </View>
-        <Button
-          title="Try again"
-          variant="secondary"
-          size="small"
-          onPress={() => void fetchLists()}
-        />
-      </View>
+      <LoadErrorCard
+        title="Couldn't load your lists"
+        onRetry={() => void fetchLists()}
+      />
     </>
   ) : (
     <>

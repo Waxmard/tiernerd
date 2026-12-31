@@ -221,6 +221,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       accessibilityLabel={option.label}
                       accessibilityState={{ selected }}
                       onPress={() => setPreference(option.value)}
+                      style={({ pressed }) =>
+                        pressed ? { opacity: 0.7 } : undefined
+                      }
                       className={[
                         'flex-1 min-h-[44px] flex-row items-center justify-center gap-1 border rounded-[10px] px-3 py-2',
                         selected
@@ -281,6 +284,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                         void (option.value === 'photo'
                           ? chooseBackgroundPhoto()
                           : chooseBuiltInBackground(option.value))
+                      }
+                      style={({ pressed }) =>
+                        pressed ? { opacity: 0.7 } : undefined
                       }
                       className={[
                         'grow basis-[140px] min-h-[44px] flex-row items-center justify-center gap-1 border rounded-[10px] px-3 py-2',
@@ -359,7 +365,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       })
                     }
                     minimumTrackTintColor={colors['card-accent']}
-                    maximumTrackTintColor={colors['card-ink-muted']}
+                    maximumTrackTintColor={colors['card-line']}
                   />
                   <Ionicons
                     name="image"

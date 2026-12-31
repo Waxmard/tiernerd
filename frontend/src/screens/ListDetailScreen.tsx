@@ -14,6 +14,7 @@ import {
   FloatingActions,
   ImmersiveScreenShell,
   ListBottomFade,
+  LoadErrorCard,
   useScrolledPast,
 } from '../components/ImmersiveBoard';
 import type { ItemFormDraft } from '../components/itemWorkspaceTypes';
@@ -64,13 +65,14 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
     isLoadingItems,
     itemsLoaded,
     hasItemsSnapshot,
-    itemsError,
     detailsTitle,
     listDescription,
     listIcon,
     rankingMode,
     metadataLoaded,
     hasMetadataSnapshot,
+    loadFailed,
+    reload,
     refreshAfterMutation,
     updateListOptions,
     evictDeletedList,
@@ -93,8 +95,9 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
     (metadataLoaded || hasMetadataSnapshot) &&
     !isDeletingList;
   const isLoadingList =
-    (!itemsLoaded && !hasItemsSnapshot) ||
-    (!metadataLoaded && !hasMetadataSnapshot);
+    !loadFailed &&
+    ((!itemsLoaded && !hasItemsSnapshot) ||
+      (!metadataLoaded && !hasMetadataSnapshot));
   const isListOptionsOpenRef = useRef(false);
   const identityRef = useRef(screenIdentity);
   if (identityRef.current !== screenIdentity) {
@@ -611,23 +614,31 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
       <View className="items-center justify-center px-6 py-16">
         <ActivityIndicator size="large" color={colors.accent} />
       </View>
-    ) : hasItemsSnapshot || !itemsError ? (
+    ) : (
       <ListItemEmptyState
         onAdd={() => void handleAddPress()}
         disabled={addDisabled}
       />
-    ) : undefined;
+    );
     return (
       <ListBottomFade>
         <Animated.FlatList
           ref={listRef}
           style={{ flex: 1, minHeight: 0 }}
           itemLayoutAnimation={ROW_TRANSITION}
-          data={showSpinner || wishlist.view === 'wishlist' ? NO_ITEMS : items}
+          data={
+            loadFailed || showSpinner || wishlist.view === 'wishlist'
+              ? NO_ITEMS
+              : items
+          }
           keyExtractor={(item) => item.item_id}
           ListHeaderComponent={titleBlock}
           ListEmptyComponent={
-            wishlist.view === 'ranked' ? listEmpty : undefined
+            loadFailed ? (
+              <LoadErrorCard title="Couldn't load this list" onRetry={reload} />
+            ) : wishlist.view === 'ranked' ? (
+              listEmpty
+            ) : undefined
           }
           ListFooterComponent={
             wishlist.view === 'wishlist' ? (

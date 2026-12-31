@@ -9,6 +9,7 @@ A single list: header, title and description editing, the options sheet, ranking
 - The share sheet itself, and the file arriving in another app as an attachment named after the list with an empty input box (needs iPhone).
 - Title block: the list title (a button labelled with the title), the description under it when one is set, and the list emoji when one is set (`List emoji: <emoji>`, covered in `emoji-and-ai.md`).
 - Empty list: a dashed card "Add your first item" / "Add an item, then compare to rank it." (label `Add your first item. Add an item, then compare to rank it.`) opens the add sheet (see `add-and-rank.md`).
+- Load error: a list that fails to load, with no copy saved on the device, shows the card "Couldn't load this list" / "Check your connection and try again." with a `Try again` button in either view, and `Add` stays disabled.
 - Options sheet (`List options`): `Title`, `Description`, `List emoji`, a `Ranking mode` choice (`Ranked positions` or `Scores out of 10`), `Delete list`, `Cancel`, and `Save`. `Title` and `Description` show `Clear Title` / `Clear Description` when they hold text.
 - `Cancel` and `Save` stay above the keyboard (needs iPhone).
 - Tapping the title or the description opens the options sheet with that field focused.

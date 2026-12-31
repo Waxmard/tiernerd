@@ -175,6 +175,7 @@ export interface ListDetailDataState {
   rankingMode: ListRankingMode;
   metadataLoaded: boolean;
   hasMetadataSnapshot: boolean;
+  metadataFailed: boolean;
 }
 
 export interface ListDetailLifecycle {
@@ -212,6 +213,7 @@ export const createListDetailState = (
   rankingMode: 'score',
   metadataLoaded: false,
   hasMetadataSnapshot: false,
+  metadataFailed: false,
 });
 
 export const createListDetailLifecycle = (options: {

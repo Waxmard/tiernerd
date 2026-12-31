@@ -29,7 +29,7 @@ import Animated, {
   FadeOutDown,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Emoji } from '../design-system/components';
+import { Button, Emoji } from '../design-system/components';
 import type { ListIcon } from '../design-system/tokens/colors';
 import { useAuth } from '../providers/AuthContext';
 import { useSync } from '../providers/SyncProvider';
@@ -370,6 +370,34 @@ export function FloatingActions({
           </Animated.View>
         )}
       </Pressable>
+    </View>
+  );
+}
+
+export function LoadErrorCard({
+  title,
+  onRetry,
+}: {
+  title: string;
+  onRetry: () => void;
+}) {
+  return (
+    <View className="mt-3 w-full items-center gap-3 rounded-2xl border border-card-line bg-card px-4 py-8 dark:border-card-line-dark dark:bg-card-dark">
+      <Emoji symbol="⚠️" size={40} />
+      <View className="items-center gap-1">
+        <Text className="text-title-medium font-semibold text-center text-card-ink dark:text-card-ink-dark">
+          {title}
+        </Text>
+        <Text className="text-body-medium text-center text-card-ink-muted dark:text-card-ink-muted-dark">
+          Check your connection and try again.
+        </Text>
+      </View>
+      <Button
+        title="Try again"
+        variant="secondary"
+        size="small"
+        onPress={onRetry}
+      />
     </View>
   );
 }

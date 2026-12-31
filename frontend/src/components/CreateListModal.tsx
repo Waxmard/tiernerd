@@ -21,6 +21,7 @@ import type {
   ListSimple,
 } from '../services/listsService';
 import { localLibrary } from '../services/localLibrary';
+import { confirmDestructive } from '../utils/confirm';
 import { newId } from '../utils/id';
 import {
   RANKING_MODE_CHOICES,
@@ -85,10 +86,23 @@ export const CreateListContent = forwardRef<
 
   const requestClose = useCallback(async () => {
     if (loadingRef.current) return false;
+    const dirty =
+      title.trim() !== initialTitle.trim() ||
+      description.trim() !== '' ||
+      rankingMode !== 'rank';
+    if (
+      dirty &&
+      !(await confirmDestructive(
+        'Discard changes?',
+        'Your unsaved changes will be discarded.',
+        'Discard'
+      ))
+    )
+      return false;
     clearForm();
     onClose();
     return true;
-  }, [clearForm, onClose]);
+  }, [clearForm, description, initialTitle, onClose, rankingMode, title]);
 
   useImperativeHandle(ref, () => ({ requestClose }), [requestClose]);
 
@@ -223,6 +237,7 @@ export const CreateListContent = forwardRef<
             accessibilityState={{ disabled: isLoading }}
             disabled={isLoading}
             onPress={openDescription}
+            style={({ pressed }) => (pressed ? { opacity: 0.7 } : undefined)}
             className="flex-row min-h-11 items-center gap-3 border border-control dark:border-control-dark rounded-[10px] px-3 py-2 mb-4"
           >
             <Emoji symbol="📝" size={20} />
@@ -254,6 +269,7 @@ export const CreateListContent = forwardRef<
               hasVisitedOptionalFieldRef.current = true;
               setView('ranking-mode');
             }}
+            style={({ pressed }) => (pressed ? { opacity: 0.7 } : undefined)}
             className="flex-row min-h-11 items-center gap-3 border border-control dark:border-control-dark rounded-[10px] px-3 py-2 mb-4"
           >
             <Emoji symbol={rankingChoice?.emoji ?? ''} size={20} />
