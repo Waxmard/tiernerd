@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.21.0](https://github.com/Waxmard/tiernerd/compare/v0.20.0...v0.21.0) (2026-12-31)
+
+
+### ⚠ BREAKING CHANGES
+
+* share a list as a text file for AI apps ([#172](https://github.com/Waxmard/tiernerd/issues/172))
+
+### Features
+
+* share a list as a text file for AI apps ([#172](https://github.com/Waxmard/tiernerd/issues/172)) ([139c07f](https://github.com/Waxmard/tiernerd/commit/139c07fcb68dad61693100ed99cad34e78ad1b68))
+
 ## [0.20.0](https://github.com/Waxmard/tiernerd/compare/v0.19.0...v0.20.0) (2026-12-04)
 
 
