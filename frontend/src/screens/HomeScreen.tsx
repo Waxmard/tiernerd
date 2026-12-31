@@ -660,6 +660,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
           {modalStep === 'create' && (
             <CreateListContent
               ref={createListRef}
+              existingLists={visibleLists}
               initialTitle={suggestedTitle}
               onClose={() => {
                 setModalStep(null);

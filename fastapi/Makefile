@@ -94,7 +94,6 @@ logs:
 clean:
 	docker-compose down -v --remove-orphans
 	docker image rm $(IMAGE_NAME):latest $(IMAGE_NAME):local 2>/dev/null || true
-	docker system prune -f
 
 .PHONY: push
 push:

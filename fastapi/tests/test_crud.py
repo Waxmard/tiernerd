@@ -1,4 +1,5 @@
 import pytest
+from asyncpg.exceptions import UniqueViolationError
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -74,24 +75,12 @@ class TestItemCRUD:
 
 
 def test_postgresql_duplicate_name_error_classification() -> None:
-    class _Diagnostics:
-        constraint_name = "ix_items_list_name_key"
+    def wrapped(constraint_name: str) -> IntegrityError:
+        cause = UniqueViolationError("duplicate key")
+        cause.constraint_name = constraint_name
+        error = Exception("duplicate key")
+        error.__cause__ = cause
+        return IntegrityError("insert", {}, error)
 
-    class _DiagViolation(Exception):
-        diag = _Diagnostics()
-
-    class _AttributeViolation(Exception):
-        constraint_name = "ix_items_list_name_key"
-
-    class _OtherViolation(Exception):
-        constraint_name = "ix_items_list_position"
-
-    assert item_crud.is_duplicate_name_error(
-        IntegrityError("insert", {}, _DiagViolation())
-    )
-    assert item_crud.is_duplicate_name_error(
-        IntegrityError("insert", {}, _AttributeViolation())
-    )
-    assert not item_crud.is_duplicate_name_error(
-        IntegrityError("insert", {}, _OtherViolation())
-    )
+    assert item_crud.is_duplicate_name_error(wrapped("ix_items_list_name_key"))
+    assert not item_crud.is_duplicate_name_error(wrapped("ix_items_list_position"))

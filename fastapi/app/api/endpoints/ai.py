@@ -15,6 +15,7 @@ from app.core.constants import (
 )
 from app.crud import item as item_crud, list as list_crud, wish as wish_crud
 from app.db.database import get_db
+from app.db.models import User as UserModel
 from app.schemas.ai import (
     EmojiFillResult,
     EmojiSuggestionRequest,
@@ -23,7 +24,6 @@ from app.schemas.ai import (
     ListSuggestion,
     SuggestionRequest,
 )
-from app.schemas.user import User
 from app.services.auth import get_current_user
 from app.services.emoji_suggestion import suggest_emojis
 from app.services.item_suggestion import suggest_next_item, suggest_next_list
@@ -52,10 +52,13 @@ def _pick_item_emoji(name: str, description: str, list_title: str) -> str:
 
 
 @router.post("/emoji", response_model=EmojiSuggestions)
-async def suggest_emoji_for_name(payload: EmojiSuggestionRequest) -> Any:
+async def suggest_emoji_for_name(
+    payload: EmojiSuggestionRequest, db: AsyncSession = Depends(get_db)
+) -> Any:
     """
     Suggest up to three emoji for a list or item name.
     """
+    await db.commit()
     try:
         emojis = await asyncio.to_thread(
             suggest_emojis,
@@ -78,7 +81,7 @@ async def suggest_emoji_for_name(payload: EmojiSuggestionRequest) -> Any:
 async def fill_item_emojis(
     list_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: UserModel = Depends(get_current_user),
 ) -> Any:
     """
     Give an AI-picked emoji to up to forty items and wishlist entries in a list
@@ -160,7 +163,7 @@ async def suggest_next_list_item(
     list_id: uuid.UUID,
     payload: SuggestionRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: UserModel = Depends(get_current_user),
 ) -> Any:
     """
     Suggest one new item name for a list.
@@ -199,7 +202,7 @@ async def suggest_next_list_item(
 async def suggest_next_list_title(
     payload: SuggestionRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: UserModel = Depends(get_current_user),
 ) -> Any:
     """
     Suggest one new list title for the current user.

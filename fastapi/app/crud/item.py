@@ -46,11 +46,8 @@ async def get_by_name_key(
 
 def is_duplicate_name_error(error: IntegrityError) -> bool:
     original = error.orig
-    constraint = getattr(getattr(original, "diag", None), "constraint_name", None)
-    if (
-        constraint == "ix_items_list_name_key"
-        or getattr(original, "constraint_name", None) == "ix_items_list_name_key"
-    ):
+    cause = getattr(original, "__cause__", None)
+    if getattr(cause, "constraint_name", None) == "ix_items_list_name_key":
         return True
     return (
         getattr(original, "sqlite_errorcode", None) == sqlite3.SQLITE_CONSTRAINT_UNIQUE

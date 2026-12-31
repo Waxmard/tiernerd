@@ -46,8 +46,8 @@ jobs:
           enable-cache: true
           cache-dependency-glob: "fastapi/uv.lock"
       - run: uv sync --locked
-      - run: uv run ruff check app/
-      - run: uv run ruff format --check app/
+      - run: uv run ruff check app/ tests/
+      - run: uv run ruff format --check app/ tests/
 
   typecheck:
     name: Backend Type Check

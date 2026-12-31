@@ -9,9 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.constants import ITEM_NAME_ALREADY_EXISTS_ERROR, ITEM_NOT_FOUND_ERROR
 from app.crud import item as item_crud, list as list_crud, wish as wish_crud
 from app.db.database import get_db
-from app.db.models import Item as ItemModel
+from app.db.models import Item as ItemModel, User as UserModel
 from app.schemas.item import Item, ItemCreate, ItemUpdate
-from app.schemas.user import User
 from app.services.auth import get_current_user
 from app.services.ranking import (
     assign_scores,
@@ -37,7 +36,7 @@ async def create_item(
     list_id: uuid.UUID,
     item_in: ItemCreate,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: UserModel = Depends(get_current_user),
 ) -> Item:
     list_obj = await list_crud.get_by_id_and_user(
         db, list_id, current_user.user_id, for_update=True
@@ -97,7 +96,7 @@ async def update_item(
     item_id: uuid.UUID,
     item_in: ItemUpdate,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: UserModel = Depends(get_current_user),
 ) -> Item:
     item_obj = await item_crud.get_by_id_with_ownership(
         db, item_id, current_user.user_id
@@ -159,7 +158,7 @@ async def update_item(
 async def delete_item(
     item_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: UserModel = Depends(get_current_user),
 ) -> None:
     item_obj = await item_crud.get_by_id_with_ownership(
         db, item_id, current_user.user_id

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNotify } from '../providers/NotificationProvider';
-import { useSync } from '../providers/SyncProvider';
+import { useNotifyWhenOnline, useSync } from '../providers/SyncProvider';
 import { duplicateItemName, normalizeItemName } from '../services/itemNames';
 import { type Item, itemsService, type Wish } from '../services/itemsService';
 import type { ListView } from '../services/listsCache';
@@ -41,6 +41,7 @@ export function useWishlist({
 }): Wishlist {
   const { mutate, isOffline, lastSyncedAt } = useSync();
   const notify = useNotify();
+  const notifyWhenOnline = useNotifyWhenOnline();
   const [stored, setStored] = useState<Wish[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const scope = `${userId}:${listId}`;
@@ -68,12 +69,16 @@ export function useWishlist({
       const server = await itemsService
         .getWishes(listId, token)
         .catch(() => null);
-      if (!server || !isActive()) return;
+      if (!isActive()) return;
+      if (!server) {
+        notifyWhenOnline("Couldn't load your wishlist.");
+        return;
+      }
       const merged = reconcileWishes(listId, server, await pendingOps(userId));
       await localLibrary.writeWishes(userId, listId, merged);
       if (isActive()) setStored(merged);
     },
-    [userId, token, listId, isOffline]
+    [userId, token, listId, isOffline, notifyWhenOnline]
   );
 
   useEffect(() => {

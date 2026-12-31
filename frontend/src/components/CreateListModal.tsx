@@ -36,6 +36,7 @@ export interface CreateListContentHandle {
 interface CreateListContentProps {
   onClose: () => void;
   onSuccess: (list: ListSimple) => void;
+  existingLists: ListSimple[];
   initialTitle?: string;
 }
 
@@ -46,7 +47,10 @@ type CreateListView = 'overview' | 'description' | 'ranking-mode';
 export const CreateListContent = forwardRef<
   CreateListContentHandle,
   CreateListContentProps
->(function CreateListContent({ onClose, onSuccess, initialTitle = '' }, ref) {
+>(function CreateListContent(
+  { onClose, onSuccess, existingLists, initialTitle = '' },
+  ref
+) {
   const { user, token } = useAuth();
   const { mutate } = useSync();
   const notify = useNotifyWhenOnline();
@@ -98,6 +102,10 @@ export const CreateListContent = forwardRef<
     }
     if (Array.from(trimmedTitle).length > MAX_TITLE_LENGTH) {
       setFieldError(`Title must be ${MAX_TITLE_LENGTH} characters or less`);
+      return;
+    }
+    if (existingLists.some((list) => list.title === trimmedTitle)) {
+      setFieldError('List already exists for current user');
       return;
     }
     if (!token || !user) {

@@ -159,14 +159,14 @@ export const SyncProvider: React.FC<{ children: ReactNode }> = ({
         rollbackLocal?: () => Promise<void>;
       }
     ): Promise<MutationOutcome> => {
-      await options.applyLocal();
       const queue = queueRef.current;
-      if (!queue) return { status: 'queued' };
       try {
+        await options.applyLocal();
+        if (!queue) return { status: 'queued' };
         await queue.enqueue(op);
       } catch (error) {
-        console.warn('Could not queue a change:', error);
-        await options.rollbackLocal?.();
+        console.warn('Could not store a change:', error);
+        await options.rollbackLocal?.().catch(() => undefined);
         notify(STORAGE_ERROR, '⚠️');
         return { status: 'rejected', message: STORAGE_ERROR };
       }

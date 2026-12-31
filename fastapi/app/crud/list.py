@@ -44,7 +44,7 @@ async def get_by_title_and_user(
 
 
 async def get_by_user_with_stats(
-    db: AsyncSession, user_id: uuid.UUID, skip: int = 0, limit: int = 100
+    db: AsyncSession, user_id: uuid.UUID
 ) -> list[tuple[Any, ...]]:
     query = (
         select(
@@ -55,8 +55,6 @@ async def get_by_user_with_stats(
         .where(ListModel.user_id == user_id)
         .group_by(ListModel.list_id)
         .order_by(ListModel.updated_at.desc(), ListModel.list_id.asc())
-        .offset(skip)
-        .limit(limit)
     )
     result = await db.execute(query)
     return list(result.tuples().all())

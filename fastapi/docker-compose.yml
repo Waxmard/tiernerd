@@ -33,6 +33,7 @@ services:
       - SECRET_KEY=${SECRET_KEY:-dev-secret-key-change-in-prod}
       - APP_ENV=${APP_ENV:-development}
       - ACCESS_TOKEN_EXPIRE_MINUTES=${ACCESS_TOKEN_EXPIRE_MINUTES:-180}
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
     depends_on:
       postgres:
         condition: service_healthy
