@@ -29,6 +29,12 @@ export async function signInNativeGoogle(): Promise<string | null> {
   }
 }
 
+export async function renewNativeGoogleToken(): Promise<string | null> {
+  if (!googleSignInAvailable) return null;
+  const result = await GoogleSignin.signInSilently();
+  return result.type === 'success' ? result.data.idToken : null;
+}
+
 export async function signOutNativeGoogle(): Promise<void> {
   if (googleSignInAvailable) {
     try {

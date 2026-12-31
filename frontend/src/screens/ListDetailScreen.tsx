@@ -118,7 +118,6 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
   const listRef = useRef<FlatList<Item> | null>(null);
   const optionsRef = useRef<ListOptionsHandle>(null);
   const nav = useScrolledPast();
-  const selectedItemIdRef = useRef<string | null>(null);
   const consumedCompletedItemIdRef = useRef<string | null>(null);
   const promptHandledRef = useRef(false);
   const bypassBeforeRemoveRef = useRef(false);
@@ -207,8 +206,6 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
   const workspace = useItemWorkspace({
     userId,
     listId,
-    listTitle: detailsTitle,
-    rankingMode,
     items,
     onItemsChanged: handleWorkspaceItemsChanged,
     suggestIcon,
@@ -417,15 +414,10 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
     }
     if (workspace.item) {
       const identity = screenIdentity;
-      const itemId = selectedItemIdRef.current;
       void workspace
         .requestClose()
         .then((closed) => {
-          if (
-            closed &&
-            identityRef.current === identity &&
-            selectedItemIdRef.current === itemId
-          ) {
+          if (closed && identityRef.current === identity) {
             setSelectedItemId(null);
             setDismissedDetailsItemId(null);
           }

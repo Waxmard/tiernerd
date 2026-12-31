@@ -12,7 +12,7 @@ const getApiBaseUrl = () => {
     }
     return 'http://localhost:8000';
   }
-  return 'https://your-production-url.com';
+  throw new Error('EXPO_PUBLIC_API_URL must be set for release builds.');
 };
 
 export const API_BASE_URL = getApiBaseUrl();

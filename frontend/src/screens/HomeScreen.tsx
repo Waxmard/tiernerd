@@ -181,9 +181,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
       } catch (err: unknown) {
         if (isCurrent()) {
           setLoadFailed(true);
-          notify(
-            err instanceof Error ? err.message : "Couldn't load your lists."
-          );
+          notify(getApiErrorMessage(err, "Couldn't load your lists."));
           if (
             err instanceof ApiError &&
             (err.status === 401 || err.status === 403)
@@ -291,7 +289,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   const workspace = useItemWorkspace({
     userId,
     listId: pendingList?.listId ?? '',
-    listTitle: pendingList?.title ?? '',
     items: [],
     onItemsChanged: handleWorkspaceItemsChanged,
     onClosed: handleWorkspaceClosed,

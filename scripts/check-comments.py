@@ -21,7 +21,6 @@ SUPPRESSION_RE = re.compile(
     r"(?:eslint-disable|biome-ignore(?! format:)|svelte-ignore|@ts-ignore"
     r"|@ts-expect-error|#\s*noqa\b|#\s*type:\s*ignore\b)"
 )
-ALLOWED_SUPPRESSIONS: set[str] = set()
 DOCSTRING_DIRS = ("fastapi/app/api/endpoints/",)
 ALLOWED_DOCSTRINGS = frozenset(
     {
@@ -52,7 +51,7 @@ DOCSTRING_MESSAGE = (
     "or test so the name says it"
 )
 TARGET_SUFFIXES = frozenset(
-    {".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".svelte"}
+    {".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"}
 )
 REGEX_PRECEDERS = frozenset("(,=:[!&|?{};+-*%~^")
 REGEX_KEYWORDS = frozenset(
@@ -73,28 +72,19 @@ REGEX_KEYWORDS = frozenset(
     }
 )
 WORD_END_RE = re.compile(r"[A-Za-z_$][\w$]*$")
-SVELTE_BLOCK_RE = re.compile(
-    r"<(script|style)\b(?:[^>\"']|\"[^\"]*\"|'[^']*')*>(.*?)</\1>", re.S
-)
-HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
-CSS_COMMENT_RE = re.compile(r"/\*.*?\*/", re.S)
 MESSAGE = (
     "disallowed comment; delete narration or encode the constraint in a type, "
     "lint, or test"
 )
 
 
-def is_kept(comment: str, *, allow_docstrings: bool = False) -> bool:
+def is_kept(comment: str) -> bool:
     if comment.startswith("#!"):
         return True
-    if SUPPRESSION_RE.search(comment) and not any(
-        a in comment for a in ALLOWED_SUPPRESSIONS
-    ):
+    if SUPPRESSION_RE.search(comment):
         return False
-    body = comment.removeprefix("<!--").lstrip("#/").lstrip("*").strip()
-    if body.startswith(KEEP_PREFIXES) or URL_RE.search(body):
-        return True
-    return allow_docstrings and comment.startswith("/**")
+    body = comment.lstrip("#/").lstrip("*").strip()
+    return body.startswith(KEEP_PREFIXES) or bool(URL_RE.search(body))
 
 
 def _skip_js_string(text: str, start: int, line: int) -> tuple[int, int]:
@@ -108,6 +98,8 @@ def _skip_js_string(text: str, start: int, line: int) -> tuple[int, int]:
             i += 2
             continue
         if ch == "\n":
+            if quote != "`":
+                break
             line += 1
         i += 1
         if ch == quote:
@@ -175,37 +167,10 @@ def scan_js_comments(text: str) -> list[tuple[int, str]]:
     return found
 
 
-def scan_svelte_comments(text: str) -> list[tuple[int, str]]:
-    def line_at(pos: int) -> int:
-        return text.count("\n", 0, pos) + 1
-
-    found: list[tuple[int, str]] = []
-    for block in SVELTE_BLOCK_RE.finditer(text):
-        start = block.start(2)
-        if block.group(1) == "script":
-            base = line_at(start) - 1
-            found.extend(
-                (base + line, body) for line, body in scan_js_comments(block.group(2))
-            )
-        else:
-            found.extend(
-                (line_at(start + css.start()), css.group())
-                for css in CSS_COMMENT_RE.finditer(block.group(2))
-            )
-    markup = SVELTE_BLOCK_RE.sub(lambda b: "\n" * b.group().count("\n"), text)
-    found.extend(
-        (markup.count("\n", 0, html.start()) + 1, html.group())
-        for html in HTML_COMMENT_RE.finditer(markup)
-    )
-    return sorted(found)
-
-
 def comments_in(path: Path, text: str) -> list[tuple[int, str]]:
     if path.suffix == ".py":
         tokens = tokenize.generate_tokens(io.StringIO(text).readline)
         return [(t.start[0], t.string) for t in tokens if t.type == tokenize.COMMENT]
-    if path.suffix == ".svelte":
-        return scan_svelte_comments(text)
     return scan_js_comments(text)
 
 

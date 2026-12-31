@@ -141,7 +141,7 @@ export const CreateListContent = forwardRef<
         }
       );
       if (outcome.status === 'rejected') {
-        if (outcome.message.toLowerCase().includes('title')) {
+        if (outcome.message.includes('already exists')) {
           setFieldError(outcome.message);
         } else {
           notify(outcome.message);

@@ -30,6 +30,7 @@ DEV_USERS = [
 
 async def clear_database(session: AsyncSession) -> None:
     await session.execute(text("DELETE FROM items"))
+    await session.execute(text("DELETE FROM wishes"))
     await session.execute(text("DELETE FROM lists"))
     await session.execute(text("DELETE FROM users"))
     await session.commit()

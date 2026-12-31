@@ -6,7 +6,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     APP_ENV: str = "development"
-    DEBUG: bool = True
     SECRET_KEY: str
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 10080
@@ -19,8 +18,6 @@ class Settings(BaseSettings):
 
     AI_PROJECT: str = ""
     AI_MODEL: str = "gemini-3.5-flash-lite"
-
-    LOG_LEVEL: str = "INFO"
 
     model_config = SettingsConfigDict(
         env_file=(".env", ".env.local"), case_sensitive=True, extra="ignore"

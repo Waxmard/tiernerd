@@ -70,8 +70,6 @@ function nameError(
 export function useItemWorkspace({
   userId,
   listId,
-  listTitle,
-  rankingMode = 'rank',
   items,
   onItemsChanged,
   suggestIcon,
@@ -93,8 +91,6 @@ export function useItemWorkspace({
   const optionsRef = useRef({
     userId,
     listId,
-    listTitle,
-    rankingMode,
     items,
     onItemsChanged,
     suggestIcon,
@@ -104,8 +100,6 @@ export function useItemWorkspace({
   optionsRef.current = {
     userId,
     listId,
-    listTitle,
-    rankingMode,
     items,
     onItemsChanged,
     suggestIcon,

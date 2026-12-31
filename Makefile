@@ -80,4 +80,4 @@ frontend-unit:
 	cd frontend && npm run test:unit
 
 scripts-test:
-	node --test scripts/ios-config.test.mjs scripts/testflight-build-number.test.mjs scripts/build-ios-testflight.test.mjs scripts/deploy-backend-if-needed.test.mjs scripts/ios.test.mjs scripts/check-feature-map.test.mjs scripts/check-unused-exports.test.mjs
+	node --test scripts/ios-config.test.mjs scripts/testflight-build-number.test.mjs scripts/build-ios-testflight.test.mjs scripts/deploy-backend-if-needed.test.mjs scripts/ios.test.mjs scripts/check-feature-map.test.mjs scripts/check-unused-exports.test.mjs scripts/check-comments.test.mjs
