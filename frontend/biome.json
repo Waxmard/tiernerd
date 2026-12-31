@@ -32,7 +32,6 @@
         "!src/components/ListDetailItemRow.tsx",
         "!src/components/ListRankingOptions.tsx",
         "!src/components/RankingContent.tsx",
-        "!src/components/WorkspacePhotoBackdrop.tsx",
         "!src/design-system/components/BaseModalContent.tsx",
         "!src/design-system/components/Button.tsx",
         "!src/design-system/components/ChoiceSelector.tsx",

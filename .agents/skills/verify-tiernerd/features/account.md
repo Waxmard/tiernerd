@@ -10,8 +10,7 @@ Sign-in gate, session restore, the Profile screen (appearance, workspace backgro
 - Profile: shows the display name (`devuser`) and email (`dev@tiernerd.com`), the app version and "TierNerd".
 - Appearance: `System`, `Light`, `Dark`; the chosen option shows a ✓ and is stored on the device.
 - Workspace background: `Ridgeline` (default), `Dusk`, `Meadow`, `Shore`, `Solid`; the chosen option shows a ✓ and is stored on the device.
-- My photo (needs iPhone): the `My photo` background option opens the photo picker; with a photo chosen, `GET /api/users/me` shows a non-null `background_photo_id`. Choosing a built-in background while it is active asks "Stop using your photo?" first.
-- Background opacity: a slider titled "Background opacity", shown unless the background is `Solid` with no photo.
+- Background opacity: a slider titled "Background opacity", shown unless the background is `Solid`.
 - Sign out: clears the session and returns to the gate.
 
 ## How to get to it (user POV)

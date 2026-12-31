@@ -11,14 +11,6 @@ export default ({ config }: ConfigContext): Partial<ExpoConfig> => {
     },
     plugins: [
       ...(config.plugins ?? []),
-      [
-        'expo-image-picker',
-        {
-          photosPermission: 'Choose a photo to use as your app background.',
-          cameraPermission: false,
-          microphonePermission: false,
-        },
-      ],
       './withQuietPods',
       './withIosDeploymentTarget',
       ...(clientId

@@ -31,7 +31,6 @@ interface User {
   email: string;
   displayName: string;
   photoUrl?: string;
-  backgroundPhotoId: string | null;
   listSort: ListSort;
 }
 
@@ -45,7 +44,6 @@ interface AuthContextType {
   googleAvailable: boolean;
   signOut: () => Promise<void>;
   renewSession: (userId: string) => Promise<string | null>;
-  updateUser: (apiUser: ApiUser) => Promise<void>;
   setListSort: (listSort: ListSort) => Promise<void>;
 }
 
@@ -71,7 +69,6 @@ const toLocalUser = (apiUser: ApiUser): User => ({
   email: apiUser.email,
   displayName: apiUser.username || apiUser.email.split('@')[0] || apiUser.email,
   photoUrl: apiUser.photo_url ?? undefined,
-  backgroundPhotoId: apiUser.background_photo_id ?? null,
   listSort: parseListSort(apiUser.list_sort),
 });
 
@@ -239,16 +236,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   }, [saveAuthState]);
 
-  const updateUser = useCallback(async (apiUser: ApiUser): Promise<void> => {
-    const localUser = {
-      ...toLocalUser(apiUser),
-      listSort: userRef.current?.listSort ?? 'modified',
-    };
-    userRef.current = localUser;
-    setUser(localUser);
-    await AsyncStorage.setItem(USER_DATA_KEY, JSON.stringify(localUser));
-  }, []);
-
   const setListSort = useCallback(async (listSort: ListSort): Promise<void> => {
     const current = userRef.current;
     if (!current) return;
@@ -295,7 +282,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       googleAvailable: Platform.OS === 'ios' && googleSignInAvailable,
       signOut,
       renewSession,
-      updateUser,
       setListSort,
     }),
     [
@@ -307,7 +293,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       signInWithGoogle,
       signOut,
       renewSession,
-      updateUser,
       setListSort,
     ]
   );

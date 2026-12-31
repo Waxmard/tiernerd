@@ -69,7 +69,6 @@ The web build cannot show these. Report each one the change touches as not drive
 - the on-screen keyboard and anything positioned relative to it;
 - native alert appearance and button labels;
 - pull to refresh;
-- the photo picker (`My photo`);
 - VoiceOver actions;
 - safe-area insets;
 - haptics;

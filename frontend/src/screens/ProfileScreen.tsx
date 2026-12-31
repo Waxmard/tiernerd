@@ -4,7 +4,6 @@ import Constants from 'expo-constants';
 import type React from 'react';
 import { useState } from 'react';
 import {
-  ActivityIndicator,
   Image,
   Pressable,
   ScrollView,
@@ -23,17 +22,11 @@ import {
 import { Emoji, SectionLabel } from '../design-system/components';
 import type { RootStackScreenProps } from '../navigation/types';
 import { useAuth } from '../providers/AuthContext';
-import { useNotify } from '../providers/NotificationProvider';
 import { useTheme, useThemeColors } from '../providers/ThemeProvider';
-import { ApiError, getApiErrorMessage } from '../services/apiError';
-import { authService } from '../services/authService';
-import { pickLocalPhoto } from '../services/photoPicker';
-import type {
-  ThemePreference,
-  WorkspaceBackground,
+import {
+  MAX_BACKGROUND_OPACITY,
+  type ThemePreference,
 } from '../services/themePreference';
-import { MAX_BACKGROUND_OPACITY } from '../services/themePreference';
-import { confirmDestructive } from '../utils/confirm';
 
 type ProfileScreenProps = RootStackScreenProps<'Profile'>;
 
@@ -43,15 +36,7 @@ const BACKGROUND_OPTIONS = [
   { label: 'Meadow', value: 'meadow', emoji: '🌿' },
   { label: 'Shore', value: 'shore', emoji: '🏖️' },
   { label: 'Solid', value: 'none', emoji: '⬜' },
-  { label: 'My photo', value: 'photo', emoji: '🖼️' },
 ] as const;
-
-const backgroundErrorMessage = (error: unknown, fallback: string): string =>
-  error instanceof ApiError
-    ? getApiErrorMessage(error, fallback)
-    : error instanceof Error
-      ? error.message
-      : fallback;
 
 const THEME_OPTIONS = [
   { label: 'System', value: 'system', emoji: '📱' },
@@ -67,8 +52,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   navigation,
   route,
 }) => {
-  const { user, token, signOut, updateUser } = useAuth();
-  const notify = useNotify();
+  const { user, signOut } = useAuth();
   const {
     preference,
     setPreference,
@@ -77,9 +61,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   } = useTheme();
   const colors = useThemeColors();
   const [failedPhotoUrl, setFailedPhotoUrl] = useState<string | null>(null);
-  const [busyBackground, setBusyBackground] = useState<string | null>(null);
-  const backgroundBusy = busyBackground !== null;
-  const hasPhoto = Boolean(user?.backgroundPhotoId);
 
   const handleSignOut = async () => {
     await signOut();
@@ -94,61 +75,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     navigation.goBack();
   };
 
-  const runBackgroundChange = async (
-    option: string,
-    change: (token: string) => Promise<void>,
-    fallback: string
-  ) => {
-    if (backgroundBusy || !token) return;
-    setBusyBackground(option);
-    try {
-      await change(token);
-    } catch (error) {
-      notify(backgroundErrorMessage(error, fallback), '⚠️');
-    } finally {
-      setBusyBackground(null);
-    }
-  };
-
-  const chooseBackgroundPhoto = () =>
-    runBackgroundChange(
-      'photo',
-      async (authToken) => {
-        const blob = await pickLocalPhoto();
-        if (!blob) return;
-        try {
-          await updateUser(
-            await authService.setBackgroundPhoto(blob, authToken)
-          );
-        } finally {
-          (blob as Blob & { close?: () => void }).close?.();
-        }
-      },
-      'Could not save the background photo. Try again.'
-    );
-
   const nav = useScrolledPast();
-  const chooseBuiltInBackground = async (background: WorkspaceBackground) => {
-    if (
-      hasPhoto &&
-      !(await confirmDestructive(
-        'Stop using your photo?',
-        'It will no longer be your TierNerd background. The original stays in your photo library.',
-        'Stop using'
-      ))
-    )
-      return;
-    await runBackgroundChange(
-      background,
-      async (authToken) => {
-        if (hasPhoto) {
-          await updateUser(await authService.clearBackgroundPhoto(authToken));
-        }
-        setWorkspaceAppearance({ ...workspaceAppearance, background });
-      },
-      'Could not remove the background photo. Try again.'
-    );
-  };
 
   return (
     <ImmersiveScreenShell>
@@ -266,24 +193,18 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               <View className="flex-row flex-wrap gap-2">
                 {BACKGROUND_OPTIONS.map((option) => {
                   const selected =
-                    option.value === 'photo'
-                      ? hasPhoto
-                      : !hasPhoto &&
-                        workspaceAppearance.background === option.value;
+                    workspaceAppearance.background === option.value;
                   return (
                     <Pressable
                       key={option.value}
                       accessibilityRole="button"
                       accessibilityLabel={option.label}
-                      accessibilityState={{
-                        selected,
-                        disabled: backgroundBusy,
-                      }}
-                      disabled={backgroundBusy}
+                      accessibilityState={{ selected }}
                       onPress={() =>
-                        void (option.value === 'photo'
-                          ? chooseBackgroundPhoto()
-                          : chooseBuiltInBackground(option.value))
+                        setWorkspaceAppearance({
+                          ...workspaceAppearance,
+                          background: option.value,
+                        })
                       }
                       style={({ pressed }) =>
                         pressed ? { opacity: 0.7 } : undefined
@@ -293,17 +214,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                         selected
                           ? 'bg-card-tint dark:bg-card-tint-dark border-card-accent dark:border-card-accent-dark'
                           : 'bg-card dark:bg-card-dark border-card-line dark:border-card-line-dark',
-                        backgroundBusy ? 'opacity-60' : '',
                       ].join(' ')}
                     >
-                      {busyBackground === option.value ? (
-                        <ActivityIndicator
-                          size="small"
-                          color={colors['card-accent']}
-                        />
-                      ) : (
-                        <Emoji symbol={option.emoji} size={16} />
-                      )}
+                      <Emoji symbol={option.emoji} size={16} />
                       <Text
                         className={[
                           'text-label-large',
@@ -326,15 +239,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   );
                 })}
               </View>
-              {hasPhoto ? (
-                <Text className="mt-2 text-body-small text-card-ink-muted dark:text-card-ink-muted-dark">
-                  Choosing another background stops using your photo. It stays
-                  in your photo library.
-                </Text>
-              ) : null}
             </View>
 
-            {hasPhoto || workspaceAppearance.background !== 'none' ? (
+            {workspaceAppearance.background !== 'none' ? (
               <View className="mb-4 bg-card dark:bg-card-dark border border-card-line dark:border-card-line-dark rounded-2xl p-4">
                 <SectionLabel
                   emoji="🌫️"

@@ -14,8 +14,6 @@ class Settings(BaseSettings):
 
     GOOGLE_CLIENT_ID: str = ""
 
-    COVER_UPLOAD_BUCKET: str = ""
-
     AI_PROJECT: str = ""
     AI_MODEL: str = "gemini-3.5-flash-lite"
 

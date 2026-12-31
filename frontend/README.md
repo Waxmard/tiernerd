@@ -8,9 +8,7 @@ User-facing flows live in [README.md](../README.md#ranking-lists).
 
 Cached lists are best effort and never confirm a write. Changing the ranking mode, adding, editing, deleting, or starting a ranking requires successful live validation of the list and its items.
 
-Lists show an emoji, not a cover photo. In **Profile**, **Workspace background** can be one of four built-in scenes (Ridgeline, Dusk, Meadow, Shore), a **Solid** canvas, or **My photo**, a photo chosen from the device, and **Background opacity** sets how strongly it shows. Your photo is uploaded to private storage on your account, so it follows you to your other devices; choosing another background removes it. Photos created with Apple Intelligence can be imported after saving them to Photos. The app does not include image generation or camera capture.
-
-The background photo is cached on a phone after it loads once, so it still shows offline. If it cannot load, the app shows the device's own background setting and retries when the connection returns.
+Lists show an emoji, not a cover photo. In **Profile**, **Workspace background** can be one of four built-in scenes (Ridgeline, Dusk, Meadow, Shore) or a **Solid** canvas, and **Background opacity** sets how strongly a scene shows.
 
 Forms and item details open as bottom sheets that fill the usable screen height, with fixed headings and actions around independently scrolling content.
 

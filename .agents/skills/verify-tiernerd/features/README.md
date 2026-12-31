@@ -60,7 +60,7 @@ The full sweep runs only when the user asks; a normal drive is scoped by the Sou
 
 Which feature file to drive for a changed source file. Paths are relative to `frontend/src/`. Each line names at most two feature files, the most direct first. `make feature-map` fails when a `.tsx` file under `frontend/src/`, or a `use*.ts` hook in its `components/` folder, is not named here, or when a path named here no longer exists.
 
-- `screens/LoginScreen.tsx`, `screens/ProfileScreen.tsx`, `providers/AuthContext.tsx`, `providers/ThemeProvider.tsx`, `components/SceneBackdrop.tsx`, `components/WorkspacePhotoBackdrop.tsx` → [account](account.md)
+- `screens/LoginScreen.tsx`, `screens/ProfileScreen.tsx`, `providers/AuthContext.tsx`, `providers/ThemeProvider.tsx`, `components/SceneBackdrop.tsx` → [account](account.md)
 - `navigation/AppNavigator.tsx` → [account](account.md), [lists-home](lists-home.md)
 - `components/HomeListCard.tsx` → [lists-home](lists-home.md)
 - `screens/HomeScreen.tsx`, `components/CreateListModal.tsx` → [lists-home](lists-home.md), [emoji-and-ai](emoji-and-ai.md)

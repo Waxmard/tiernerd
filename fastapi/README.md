@@ -53,24 +53,6 @@ Creates accept client-generated ids so retries are safe: `POST /api/lists/` read
 
 Each list has a `ranking_mode` of `score` (the default) or `rank`. Set it when creating a list or updating its metadata. Both modes retain the same positions and ratings; switching modes changes presentation only.
 
-## Configure the background photo
-
-A user can upload one background photo with `PUT /api/users/me/background` (multipart part `file`); `DELETE /api/users/me/background` removes it and `GET /api/users/me/background/{photo_id}` serves it to its owner. Set `COVER_UPLOAD_BUCKET` to a private Google Cloud Storage bucket with uniform access and public access prevention. Grant the runtime identity object read, write, and delete access only on that bucket. Without the setting, uploads return an unavailable response.
-
-Interrupted saves or database writes with an uncertain outcome can leave unreferenced uploads. With the correct `DATABASE_URL`, `COVER_UPLOAD_BUCKET`, and Google Cloud credentials loaded, list objects older than 24 hours that are no longer referenced:
-
-```bash
-uv run python scripts/cleanup_photo_uploads.py
-```
-
-After reviewing the output and authorizing deletion, remove those objects:
-
-```bash
-uv run python scripts/cleanup_photo_uploads.py --apply
-```
-
-Do not configure a bucket-wide expiration policy: it would also remove attached photos.
-
 ## Schema changes
 
 Startup runs `create_all` only: it creates missing tables and never alters existing ones. Apply schema changes to an existing database by hand, and do not wipe application data to fix a schema mismatch.

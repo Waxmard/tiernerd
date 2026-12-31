@@ -32,10 +32,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Emoji } from '../design-system/components';
 import type { ListIcon } from '../design-system/tokens/colors';
 import { useAuth } from '../providers/AuthContext';
-import { useSync } from '../providers/SyncProvider';
 import { useTheme } from '../providers/ThemeProvider';
 import { SceneBackdrop } from './SceneBackdrop';
-import { WorkspacePhotoBackdrop } from './WorkspacePhotoBackdrop';
 
 const MaskedView = MaskedViewNative as unknown as ComponentType<
   ViewProps & { maskElement: ReactElement }
@@ -43,23 +41,9 @@ const MaskedView = MaskedViewNative as unknown as ComponentType<
 
 export function ImmersiveScreenShell({ children }: { children: ReactNode }) {
   const { workspaceAppearance } = useTheme();
-  const { user, token } = useAuth();
-  const { isOffline } = useSync();
-  const [failedPhotoId, setFailedPhotoId] = useState<string | null>(null);
-  useEffect(() => {
-    if (!isOffline) setFailedPhotoId(null);
-  }, [isOffline]);
-  const photoId = user?.backgroundPhotoId;
   return (
     <View className="flex-1 min-h-0 bg-canvas dark:bg-canvas-dark">
-      {token && photoId && photoId !== failedPhotoId ? (
-        <WorkspacePhotoBackdrop
-          key={photoId}
-          photoId={photoId}
-          token={token}
-          onError={setFailedPhotoId}
-        />
-      ) : workspaceAppearance.background === 'none' ? null : (
+      {workspaceAppearance.background === 'none' ? null : (
         <SceneBackdrop
           scene={workspaceAppearance.background}
           className="absolute inset-0"
