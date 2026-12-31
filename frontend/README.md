@@ -6,13 +6,9 @@ React Native mobile app built with Expo SDK 58.
 
 User-facing flows live in [README.md](../README.md#ranking-lists).
 
-Cached lists are best effort and never confirm a write. Changing the ranking mode, adding, editing, deleting, or starting a ranking requires successful live validation of the list and its items.
+In **Profile**, **Workspace background** can be one of four built-in scenes (Ridgeline, Dusk, Meadow, Shore) or a **Solid** canvas, and **Background opacity** sets how strongly a scene shows.
 
-Lists show an emoji, not a cover photo. In **Profile**, **Workspace background** can be one of four built-in scenes (Ridgeline, Dusk, Meadow, Shore) or a **Solid** canvas, and **Background opacity** sets how strongly a scene shows.
-
-Forms and item details open as bottom sheets that fill the usable screen height, with fixed headings and actions around independently scrolling content.
-
-The default appearance is **System**, which follows the device's appearance. Choose **Light**, **Dark**, or **System** in **Profile** to save your preference across reloads; existing explicit choices are preserved.
+The default appearance is **System**, which follows the device's appearance. Choose **Light**, **Dark**, or **System** in **Profile** to save your preference across reloads.
 
 The native launch splash uses the device appearance, with its image and light and dark colors configured in `app.json`. Rebuild the app to apply splash changes; the saved in-app appearance preference applies after launch.
 

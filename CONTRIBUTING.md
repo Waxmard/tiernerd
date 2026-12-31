@@ -14,7 +14,7 @@ git switch -c feat/short-description
 ## Commit Messages
 
 We follow [Conventional Commits](https://www.conventionalcommits.org/): `<type>(<scope>): <subject>`.
-`feat:` → minor, `fix:` → patch, `!` / `BREAKING CHANGE:` → major. `docs`, `chore`, `refactor`, and `test` are used as normal.
+`feat:` and, before 1.0, `!` / `BREAKING CHANGE:` → minor; `fix:` → patch. `docs`, `chore`, `refactor`, and `test` are used as normal.
 
 These types drive automated versioning (see [Deploys & Releases](#deploys--releases)), and `docs` / `chore` / `test` sections are hidden from the changelog.
 

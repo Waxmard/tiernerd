@@ -1,6 +1,6 @@
 # TierNerd
 
-TierNerd is a cross-platform mobile app for ranking items through 1v1 comparisons. Each list displays either numbered positions or scores out of 10.
+TierNerd is an iOS app for ranking items through 1v1 comparisons. Each list displays either numbered positions or scores out of 10.
 
 ```text
 your items ──1v1 comparisons──▶ TierNerd ──▶ ranked list, with positions or scores
@@ -58,7 +58,7 @@ Scores come from each item's place in the list, not a separate rating. Adding, r
 
 Item names must be unique within a list, ignoring case and surrounding spaces.
 
-The app works offline. Changes save on the device first and sync in order when the connection returns. If the server rejects a change, the change stays on the device, a notification names the problem field, and it syncs once the server accepts it. Adding a duplicate name uses the existing item. Edits to items deleted on another device are discarded with a notification. Photo uploads and photo search need a connection.
+The app works offline. Changes save on the device first and sync in order when the connection returns. If the server refuses a field, the change stays on the device, a notification names the problem, and it syncs once the server accepts it. A change that conflicts with the server is discarded with a notification. Adding a duplicate name uses the existing item. Edits to items deleted on another device are discarded with a notification.
 
 The backend does not migrate existing databases on startup; see [Schema changes](fastapi/README.md#schema-changes).
 

@@ -70,9 +70,9 @@ uv run pytest -k "test_name"                        # Run specific test
 
 #### iOS Release
 
-To build and install a standalone iOS Release app, meet the [frontend prerequisites](frontend/README.md#prerequisites) and configure Apple team `48TY2FP59S` for signing. Run from the repository root:
+To build and install a standalone iOS Release app, meet the [frontend prerequisites](frontend/README.md#prerequisites) and configure Apple team `48TY2FP59S` for signing.
 
-See the [standalone procedure](frontend/README.md#option-1-standalone-ios-release-physical-iphone) before replacing an installed app; `make ios` builds, installs and launches it. `npm run ios` remains the separate Expo development command.
+See the [standalone procedure](frontend/README.md#option-1-standalone-ios-release-physical-iphone) before replacing an installed app; `make ios` (from the repository root) builds, installs and launches it. `npm run ios` remains the separate Expo development command.
 
 For a local TestFlight upload, run `make testflight`; see [Deploys & Releases](CONTRIBUTING.md#deploys--releases) for the trigger, build numbering, and signing credentials.
 
