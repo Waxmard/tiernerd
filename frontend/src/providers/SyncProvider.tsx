@@ -22,12 +22,12 @@ import {
 import { useAuth } from './AuthContext';
 import { useNotify } from './NotificationProvider';
 
-export type MutationOutcome =
+type MutationOutcome =
   | { status: 'saved' }
   | { status: 'queued' }
   | { status: 'rejected'; message: string };
 
-export interface SyncContextValue {
+interface SyncContextValue {
   isOffline: boolean;
   lastSyncedAt: number;
   mutate(
@@ -39,6 +39,8 @@ export interface SyncContextValue {
   ): Promise<MutationOutcome>;
   flush: () => Promise<void>;
 }
+
+const STORAGE_ERROR = "Couldn't save this change on your device. Try again.";
 
 const SyncContext = createContext<SyncContextValue | undefined>(undefined);
 
@@ -67,7 +69,7 @@ export const useNotifyWhenOnline = (): ((message: string) => void) => {
 export const SyncProvider: React.FC<{ children: ReactNode }> = ({
   children,
 }) => {
-  const { user, token } = useAuth();
+  const { user, token, renewSession } = useAuth();
   const notify = useNotify();
   const userId = user?.id ?? null;
   const tokenRef = useRef(token);
@@ -87,6 +89,8 @@ export const SyncProvider: React.FC<{ children: ReactNode }> = ({
       storage: asyncStorageSyncBackend,
       applyOp: applyOpToApi,
       getToken: () => tokenRef.current,
+      renewToken: async () =>
+        userIdRef.current === userId ? renewSession(userId) : null,
     });
     appliedOpsRef.current = new Set();
     droppedOpsRef.current = new Map();
@@ -140,6 +144,8 @@ export const SyncProvider: React.FC<{ children: ReactNode }> = ({
     flushRef.current = task;
     try {
       await task;
+    } catch (error) {
+      console.warn('Sync failed:', error);
     } finally {
       if (flushRef.current === task) flushRef.current = null;
     }
@@ -153,10 +159,17 @@ export const SyncProvider: React.FC<{ children: ReactNode }> = ({
         rollbackLocal?: () => Promise<void>;
       }
     ): Promise<MutationOutcome> => {
-      await options.applyLocal();
       const queue = queueRef.current;
-      if (!queue) return { status: 'queued' };
-      await queue.enqueue(op);
+      try {
+        await options.applyLocal();
+        if (!queue) return { status: 'queued' };
+        await queue.enqueue(op);
+      } catch (error) {
+        console.warn('Could not store a change:', error);
+        await options.rollbackLocal?.().catch(() => undefined);
+        notify(STORAGE_ERROR, '⚠️');
+        return { status: 'rejected', message: STORAGE_ERROR };
+      }
       if (isOfflineRef.current) return { status: 'queued' };
       await flush();
       const dropped = droppedOpsRef.current.get(op.id);
@@ -168,7 +181,7 @@ export const SyncProvider: React.FC<{ children: ReactNode }> = ({
         ? { status: 'saved' }
         : { status: 'queued' };
     },
-    [flush]
+    [flush, notify]
   );
 
   useEffect(() => {

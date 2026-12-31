@@ -24,8 +24,8 @@ make help          # list all targets
 make lint          # backend + frontend lint
 make fix           # autofix both
 make typecheck     # mypy + tsc
-make test          # backend pytest w/ coverage + frontend unit + scripts tests
-make ci            # lint + typecheck + boundaries + test + line-limit + feature-map + no-comments + doc-budgets
+make test          # backend pytest + frontend unit + scripts tests
+make ci            # lint + typecheck + boundaries + test + line-limit + feature-map + no-comments + unused-exports
 make backend-<X>   # delegates to fastapi/Makefile target X (e.g. backend-logs, backend-health, backend-lint)
 ```
 
@@ -64,16 +64,15 @@ uv run tach check                 # Enforce module boundaries (see tach.toml)
 uv run pytest                                       # Run all tests
 uv run pytest tests/test_items.py                   # Run single test file
 uv run pytest -k "test_name"                        # Run specific test
-uv run pytest --cov=app --cov-report=term-missing   # Run with coverage
 ```
 
 ### Frontend (frontend/)
 
 #### iOS Release
 
-To build and install a standalone iOS Release app, meet the [frontend prerequisites](frontend/README.md#prerequisites) and configure Apple team `48TY2FP59S` for signing. Run from the repository root:
+To build and install a standalone iOS Release app, meet the [frontend prerequisites](frontend/README.md#prerequisites) and configure Apple team `48TY2FP59S` for signing.
 
-See the [standalone procedure](frontend/README.md#option-1-standalone-ios-release-physical-iphone) before replacing an installed app; `make ios` builds, installs and launches it. `npm run ios` remains the separate Expo development command.
+See the [standalone procedure](frontend/README.md#option-1-standalone-ios-release-physical-iphone) before replacing an installed app; `make ios` (from the repository root) builds, installs and launches it. `npm run ios` remains the separate Expo development command.
 
 For a local TestFlight upload, run `make testflight`; see [Deploys & Releases](CONTRIBUTING.md#deploys--releases) for the trigger, build numbering, and signing credentials.
 
@@ -152,6 +151,7 @@ Module boundaries are enforced by tach (`fastapi/tach.toml`); `api` calling `cru
 - Google is the only sign-in method: the client obtains a Google ID token and exchanges it at `POST /api/users/google`.
 - Items are created only once ranked; see [fastapi/README.md](fastapi/README.md#ranking). Comparisons in progress live only in client memory.
 - API endpoints are prefixed with `/api/`.
+- A failed load shows an error the user can retry, never an empty state or an endless spinner.
 - Do **not** run `npm run ios` or `npx expo start` — the user runs these in a separate terminal. `make verify-up` is the exception: it starts its own Metro on port 8082 and a throwaway backend, and `make verify-down` stops them. `make verify-ai-login` is the user's command.
 - Do **not** run `make cloud-deploy` by hand unless asked — it always mutates shared cloud state. See [Cloud Dev Loop](#cloud-dev-loop-cloud-run--neon) for when `make ios` deploys.
 - Run `make test` and `make typecheck` (or `make ci`) after changing frontend behavior.

@@ -41,20 +41,40 @@ const wishCreateOp = (opId: string, entry: Wish, listId = LIST): SyncOp => ({
   wish: entry,
 });
 
+test('a wishlist never saved on the device is told apart from an empty one', async () => {
+  const library = createLocalLibrary(memoryStorage());
+  await library.applyLocalWishCreate(USER, wish('a', 'Dune'));
+  assert.equal(await library.readWishes(USER, LIST), null);
+
+  await library.applyLocalListCreate(USER, {
+    list_id: LIST,
+    title: 'Fresh',
+    description: null,
+    icon: null,
+    item_count: 0,
+    ranking_mode: 'score',
+    position: null,
+    created_at: '2026-01-01T00:00:00.000Z',
+    updated_at: '2026-01-01T00:00:00.000Z',
+  });
+  assert.deepEqual(await library.readWishes(USER, LIST), []);
+});
+
 test('wish creates are newest first, replace the same id, and deletes remove them', async () => {
   const library = createLocalLibrary(memoryStorage());
 
+  await library.writeWishes(USER, LIST, []);
   await library.applyLocalWishCreate(USER, wish('a', 'Dune'));
   await library.applyLocalWishCreate(USER, wish('b', 'Tenet'));
   await library.applyLocalWishCreate(USER, wish('a', 'Dune'));
   assert.deepEqual(
-    (await library.readWishes(USER, LIST)).map((entry) => entry.wish_id),
+    (await library.readWishes(USER, LIST))?.map((entry) => entry.wish_id),
     ['a', 'b']
   );
 
   await library.applyLocalWishDelete(USER, LIST, 'a');
   assert.deepEqual(
-    (await library.readWishes(USER, LIST)).map((entry) => entry.wish_id),
+    (await library.readWishes(USER, LIST))?.map((entry) => entry.wish_id),
     ['b']
   );
 });
@@ -103,13 +123,13 @@ test('reconcileWishes applies a pending wish.update icon', () => {
 
 test('applyLocalWishIcon updates the cached entry and ignores unknown ids', async () => {
   const library = createLocalLibrary(memoryStorage());
-  await library.applyLocalWishCreate(USER, wish('a', 'Dune'));
+  await library.writeWishes(USER, LIST, [wish('a', 'Dune')]);
 
   await library.applyLocalWishIcon(USER, LIST, 'a', '📚');
   await library.applyLocalWishIcon(USER, LIST, 'missing', '🍕');
 
   assert.deepEqual(
-    (await library.readWishes(USER, LIST)).map((entry) => entry.icon),
+    (await library.readWishes(USER, LIST))?.map((entry) => entry.icon),
     ['📚']
   );
 });

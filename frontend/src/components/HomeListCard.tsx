@@ -2,11 +2,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { Pressable, Text, TouchableOpacity, View } from 'react-native';
 import Sortable from 'react-native-sortables';
 import { useThemeColors } from '../providers/ThemeProvider';
+import { calendarDaysAgo } from '../services/listSort';
 import type { ListSimple } from '../services/listsService';
 import { ListIdentityBadge } from './ImmersiveBoard';
 
 const formatDate = (date: Date) => {
-  const age = Math.max(0, Math.floor((Date.now() - date.getTime()) / 86400000));
+  const age = calendarDaysAgo(date);
   if (age === 0) return 'today';
   if (age === 1) return 'yesterday';
   if (age < 7) return `${age} days ago`;
@@ -72,7 +73,7 @@ export function HomeListCard({
           onPress={onChangeIcon}
           style={({ pressed }) => (pressed ? { opacity: 0.7 } : undefined)}
         >
-          <ListIdentityBadge size="lg" icon={list.icon} />
+          <ListIdentityBadge icon={list.icon} />
         </Pressable>
       ) : null}
       <View className="flex-1 min-w-0 gap-1">

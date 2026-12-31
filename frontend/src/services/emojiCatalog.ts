@@ -7,7 +7,7 @@ export interface EmojiEntry {
   name: string;
 }
 
-export interface EmojiGroup {
+interface EmojiGroup {
   slug: string;
   name: string;
   emojis: EmojiEntry[];

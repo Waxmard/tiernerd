@@ -9,7 +9,7 @@ import { EmojiPickerModal } from './EmojiPicker';
 import type { ItemFormField } from './itemWorkspaceTypes';
 import { ItemRankBadge, TABULAR_NUMS } from './ListDetailItemRow';
 
-export interface ItemDetailContentProps {
+interface ItemDetailContentProps {
   item: Item;
   rank: number | null;
   rankedCount: number;

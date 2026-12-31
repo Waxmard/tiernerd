@@ -28,7 +28,6 @@ class User(UserBase):
     updated_at: datetime
     is_admin: bool
     photo_url: str | None = None
-    background_photo_id: UUID | None = None
     list_sort: ListSort = "modified"
 
     model_config = ConfigDict(from_attributes=True)
@@ -37,7 +36,3 @@ class User(UserBase):
 class Token(BaseModel):
     access_token: str
     token_type: str
-
-
-class TokenPayload(BaseModel):
-    sub: str | None = None

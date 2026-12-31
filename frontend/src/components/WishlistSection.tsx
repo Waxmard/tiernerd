@@ -1,10 +1,12 @@
 import type React from 'react';
 import { useState } from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { Button, EMOJI_SLIDE, Emoji } from '../design-system/components';
+import { useThemeColors } from '../providers/ThemeProvider';
 import type { Wish } from '../services/itemsService';
 import { EmojiPickerModal } from './EmojiPicker';
+import { LoadErrorCard } from './ImmersiveBoard';
 import { ItemRowEmoji } from './ListDetailItemRow';
 import type { Wishlist } from './useWishlist';
 
@@ -14,13 +16,21 @@ export const WishlistSection: React.FC<{
   disabled: boolean;
   onAdd: () => void;
 }> = ({ wishlist, listTitle, disabled, onAdd }) => {
+  const colors = useThemeColors();
   const [iconWish, setIconWish] = useState<Wish | null>(null);
   const pickIcon = (icon: string | null) => {
     if (iconWish) void wishlist.setWishIcon(iconWish, icon);
     setIconWish(null);
   };
 
-  if (wishlist.wishes.length === 0)
+  if (wishlist.wishes.length === 0 && wishlist.status === 'loading')
+    return (
+      <View className="items-center justify-center px-6 py-16">
+        <ActivityIndicator size="large" color={colors.accent} />
+      </View>
+    );
+
+  if (wishlist.wishes.length === 0 && wishlist.status === 'loaded')
     return (
       <TouchableOpacity
         className="mt-4 w-full items-center gap-2 border-2 border-dashed border-card-ink-muted rounded-2xl bg-card-muted px-4 py-8 dark:border-card-ink-muted-dark dark:bg-card-muted-dark"
@@ -44,6 +54,14 @@ export const WishlistSection: React.FC<{
 
   return (
     <View>
+      {wishlist.status === 'failed' ? (
+        <View className="mb-3">
+          <LoadErrorCard
+            title="Couldn't load your wishlist"
+            onRetry={() => void wishlist.reload()}
+          />
+        </View>
+      ) : null}
       {wishlist.wishes.map((wish) => (
         <View
           key={wish.wish_id}

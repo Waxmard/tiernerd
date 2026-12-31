@@ -38,16 +38,6 @@ async def create_user(
     return db_obj
 
 
-async def set_background_photo(
-    db: AsyncSession, db_obj: User, photo_id: uuid.UUID | None
-) -> User:
-    db_obj.background_photo_id = photo_id
-    db.add(db_obj)
-    await db.commit()
-    await db.refresh(db_obj)
-    return db_obj
-
-
 async def set_list_sort(db: AsyncSession, db_obj: User, list_sort: str) -> User:
     db_obj.list_sort = list_sort
     db.add(db_obj)

@@ -382,18 +382,12 @@ export function useListDetailData({
           () => isLifecycleReadable(lifecycle, lifecycleRef.current),
           (previous) => ({
             ...previous,
-            metadataError: true,
             metadataLoaded: false,
           })
         );
         return null;
       }
       const requestId = ++lifecycle.metadataRequest;
-      updateState(
-        lifecycle,
-        () => lifecycle.metadataRequest === requestId,
-        (previous) => ({ ...previous, metadataError: false })
-      );
       try {
         const serverList = await listsService.getList(
           lifecycle.listId,
@@ -420,9 +414,9 @@ export function useListDetailData({
             listDescription: list.description,
             listIcon: list.icon ?? null,
             rankingMode: list.ranking_mode,
-            metadataError: false,
             metadataLoaded: true,
             hasMetadataSnapshot: true,
+            metadataFailed: false,
           })
         );
         return list;
@@ -440,8 +434,8 @@ export function useListDetailData({
               () => lifecycle.metadataRequest === requestId,
               (previous) => ({
                 ...previous,
-                metadataError: true,
                 metadataLoaded: false,
+                metadataFailed: true,
               })
             );
           }
@@ -610,7 +604,6 @@ export function useListDetailData({
             listDescription: saved?.description ?? options.description,
             listIcon: saved?.icon ?? options.icon,
             rankingMode: saved?.ranking_mode ?? options.ranking_mode,
-            metadataError: false,
             metadataLoaded: true,
             hasMetadataSnapshot: true,
           })
@@ -635,7 +628,7 @@ export function useListDetailData({
       lifecycle.deleted
     )
       return;
-    await mutate(
+    const outcome = await mutate(
       {
         id: newId(),
         createdAt: new Date().toISOString(),
@@ -650,6 +643,7 @@ export function useListDetailData({
           ),
       }
     );
+    if (outcome.status === 'rejected') throw new Error(outcome.message);
     const version = evictLifecycleList(lifecycle);
     itemsRef.current = [];
     updateState(
@@ -659,9 +653,9 @@ export function useListDetailData({
     );
     await clearPersistedList(lifecycle, version);
   }, [clearPersistedList, mutate, updateState]);
-  useEffect(() => {
+  const load = useCallback(() => {
     const lifecycle = lifecycleRef.current;
-    if (!lifecycle || lifecycle.identity !== identity) return;
+    if (!lifecycle || lifecycle.identity !== identity) return null;
     lifecycle.active = true;
     setState(createListDetailState(lifecycle.identity, lifecycle.routeTitle));
     itemsRef.current = [];
@@ -696,9 +690,7 @@ export function useListDetailData({
       })
       .catch(() => {});
     void reloadFromCache(true);
-    return () => {
-      deactivateLifecycle(lifecycle);
-    };
+    return lifecycle;
   }, [
     fetchItemsFor,
     identity,
@@ -706,6 +698,12 @@ export function useListDetailData({
     reloadFromCache,
     writeCachedSummary,
   ]);
+  useEffect(() => {
+    const lifecycle = load();
+    return () => {
+      if (lifecycle) deactivateLifecycle(lifecycle);
+    };
+  }, [load]);
 
   const visibleState =
     state.identity === identity
@@ -713,17 +711,20 @@ export function useListDetailData({
       : createListDetailState(identity, routeTitle);
   return {
     items: visibleState.items,
-    itemsRef,
     isLoadingItems: visibleState.isLoadingItems,
     itemsLoaded: visibleState.itemsLoaded,
     hasItemsSnapshot: visibleState.hasItemsSnapshot,
-    itemsError: visibleState.itemsError,
     detailsTitle: visibleState.detailsTitle,
     listDescription: visibleState.listDescription,
     listIcon: visibleState.listIcon,
     rankingMode: visibleState.rankingMode,
     metadataLoaded: visibleState.metadataLoaded,
     hasMetadataSnapshot: visibleState.hasMetadataSnapshot,
+    loadFailed:
+      !visibleState.isLoadingItems &&
+      ((!visibleState.hasItemsSnapshot && visibleState.itemsError !== null) ||
+        (!visibleState.hasMetadataSnapshot && visibleState.metadataFailed)),
+    reload: load,
     refreshAfterMutation,
     updateListOptions,
     evictDeletedList,

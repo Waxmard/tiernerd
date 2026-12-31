@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.3/schema.json",
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "vcs": {
     "enabled": true,
     "clientKind": "git",
@@ -32,7 +32,6 @@
         "!src/components/ListDetailItemRow.tsx",
         "!src/components/ListRankingOptions.tsx",
         "!src/components/RankingContent.tsx",
-        "!src/components/WorkspacePhotoBackdrop.tsx",
         "!src/design-system/components/BaseModalContent.tsx",
         "!src/design-system/components/Button.tsx",
         "!src/design-system/components/ChoiceSelector.tsx",
@@ -81,6 +80,7 @@
       "suspicious": {
         "noExplicitAny": "error",
         "noImplicitAnyLet": "error",
+        "noTsIgnore": "error",
         "useIterableCallbackReturn": "error"
       },
       "style": {

@@ -14,16 +14,16 @@ git switch -c feat/short-description
 ## Commit Messages
 
 We follow [Conventional Commits](https://www.conventionalcommits.org/): `<type>(<scope>): <subject>`.
-`feat:` → minor, `fix:` → patch, `!` / `BREAKING CHANGE:` → major. `docs`, `chore`, `refactor`, and `test` are used as normal.
+`feat:` and, before 1.0, `!` / `BREAKING CHANGE:` → minor; `fix:` → patch. `docs`, `chore`, `refactor`, and `test` are used as normal.
 
 These types drive automated versioning (see [Deploys & Releases](#deploys--releases)), and `docs` / `chore` / `test` sections are hidden from the changelog.
 
-Let [git-ai](https://github.com/Waxmard/git-ai) draft the message from staged changes:
+Let [git-wax](https://github.com/Waxmard/git-wax) draft the message from staged changes:
 
 ```bash
 git add -A
-git-ai commit                     # prints a Conventional Commits message — review it
-git commit -m "$(git-ai commit)"  # …or commit with it in one line
+git-wax commit                     # prints a Conventional Commits message — review it
+git commit -m "$(git-wax commit)"  # …or commit with it in one line
 ```
 
 Repo-local guidance for it lives in [.git-ai-instructions](.git-ai-instructions).
@@ -34,7 +34,7 @@ Always open one — even for small changes.
 
 - **Squash on merge.** The branch's WIP commits collapse into a single commit on `main`, so the **squashed title and body must be the real, conventional message** — that line is what the release tooling reads.
 - **Keep it focused.** One logical change per PR keeps review and the changelog clean.
-- **CI must be green.** See `.github/workflows/` for the jobs. Each is path-filtered to its project directory and workflow file. `security` runs Semgrep and Trivy on pull requests targeting `main`.
+- **CI must be green.** See `.github/workflows/` for the jobs. The backend and frontend jobs run on every pull request; pushes to `main` run only the side that changed. `security` runs Semgrep and Trivy on pull requests targeting `main`.
 
 ## Review & Approval
 
@@ -46,7 +46,7 @@ This is currently a solo-maintained repo, so there is no `.github/CODEOWNERS` an
 
 Two things ship on or alongside `main`:
 
-- **TestFlight (`deploy-testflight.yml`)** — A published GitHub Release builds its tag. A manual `workflow_dispatch` run builds the commit captured when the run starts, even if the branch advances. Ordinary pushes do not upload. Both paths build a signed iOS Release archive on `xcode-27` against the development Cloud Run API and upload `TierNerd.ipa` using the `preview` environment secrets, the same `ASC_*` and `APPLE_*` values listed in [Upload to TestFlight locally](#upload-to-testflight-locally). Uploads do not wait for CI and do not prove that TestFlight processing or installation succeeded.
+- **TestFlight (`deploy-testflight.yml`)** — A push to `main` that changes `version.txt` (the release PR merging) uploads that commit. A manual `workflow_dispatch` run builds the commit captured when the run starts, even if the branch advances. Other pushes do not upload. Both paths build a signed iOS Release archive on `xcode-27` against the development Cloud Run API and upload `TierNerd.ipa` using the `preview` environment secrets, the same `ASC_*` and `APPLE_*` values listed in [Upload to TestFlight locally](#upload-to-testflight-locally). Uploads do not wait for CI and do not prove that TestFlight processing or installation succeeded.
 - **Backend** — deploy Cloud Run from `fastapi/` with `make cloud-deploy` (not triggered by a release).
 
 This is why commit hygiene matters: every commit on `main` is read by the release tooling.

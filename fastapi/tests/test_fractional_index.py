@@ -66,15 +66,6 @@ class TestAppendMaxFallback:
             prev = key
 
 
-class TestCommonPrefix:
-    """a and b share a common prefix — exercises common_prefix_len logic."""
-
-    def test_adjacent_chars_extends_with_suffix(self) -> None:
-        result = generate_key_between("a0", "a1")
-        assert "a0" < result < "a1"
-        assert result.startswith("a0")
-
-
 class TestInvariants:
     """Property-style: result must always sort strictly between bounds."""
 

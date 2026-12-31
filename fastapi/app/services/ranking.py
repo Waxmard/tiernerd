@@ -126,9 +126,16 @@ def place_item(items: list[ItemModel], item: ItemModel, gap: int) -> None:
     clamped = max(0, min(gap, len(peers)))
     lower = peers[clamped - 1].position if clamped else None
     upper = peers[clamped].position if clamped < len(peers) else None
-    item.position = generate_key_between(lower, upper)
     item.manual_rating = None
     peers.insert(clamped, item)
+    try:
+        item.position = generate_key_between(lower, upper)
+    except ValueError:
+        # ponytail: keys grow each time; two flushes if one list nears 255 characters
+        top = max(peer.position for peer in items)
+        width = len(str(len(peers)))
+        for rank, peer in enumerate(peers, start=1):
+            peer.position = f"{top}{rank:0{width}d}"
     assign_scores(peers)
 
 

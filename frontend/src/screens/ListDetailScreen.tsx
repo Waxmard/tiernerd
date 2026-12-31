@@ -14,6 +14,7 @@ import {
   FloatingActions,
   ImmersiveScreenShell,
   ListBottomFade,
+  LoadErrorCard,
   useScrolledPast,
 } from '../components/ImmersiveBoard';
 import type { ItemFormDraft } from '../components/itemWorkspaceTypes';
@@ -58,19 +59,20 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
     promptAddItem,
     completedItemId,
   } = route.params;
-  const screenIdentity = JSON.stringify([userId, token, listId]);
+  const screenIdentity = JSON.stringify([userId, listId]);
   const {
     items,
     isLoadingItems,
     itemsLoaded,
     hasItemsSnapshot,
-    itemsError,
     detailsTitle,
     listDescription,
     listIcon,
     rankingMode,
     metadataLoaded,
     hasMetadataSnapshot,
+    loadFailed,
+    reload,
     refreshAfterMutation,
     updateListOptions,
     evictDeletedList,
@@ -93,8 +95,9 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
     (metadataLoaded || hasMetadataSnapshot) &&
     !isDeletingList;
   const isLoadingList =
-    (!itemsLoaded && !hasItemsSnapshot) ||
-    (!metadataLoaded && !hasMetadataSnapshot);
+    !loadFailed &&
+    ((!itemsLoaded && !hasItemsSnapshot) ||
+      (!metadataLoaded && !hasMetadataSnapshot));
   const isListOptionsOpenRef = useRef(false);
   const identityRef = useRef(screenIdentity);
   if (identityRef.current !== screenIdentity) {
@@ -118,7 +121,6 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
   const listRef = useRef<FlatList<Item> | null>(null);
   const optionsRef = useRef<ListOptionsHandle>(null);
   const nav = useScrolledPast();
-  const selectedItemIdRef = useRef<string | null>(null);
   const consumedCompletedItemIdRef = useRef<string | null>(null);
   const promptHandledRef = useRef(false);
   const bypassBeforeRemoveRef = useRef(false);
@@ -130,7 +132,6 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
     identityRef.current = screenIdentity;
     setSelectedItemId(null);
     setDismissedDetailsItemId(null);
-    isListOptionsOpenRef.current = false;
   }, [screenIdentity]);
   const setOptionsOpen = (open: boolean) => {
     if (identityRef.current !== screenIdentity) return;
@@ -207,8 +208,6 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
   const workspace = useItemWorkspace({
     userId,
     listId,
-    listTitle: detailsTitle,
-    rankingMode,
     items,
     onItemsChanged: handleWorkspaceItemsChanged,
     suggestIcon,
@@ -417,15 +416,10 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
     }
     if (workspace.item) {
       const identity = screenIdentity;
-      const itemId = selectedItemIdRef.current;
       void workspace
         .requestClose()
         .then((closed) => {
-          if (
-            closed &&
-            identityRef.current === identity &&
-            selectedItemIdRef.current === itemId
-          ) {
+          if (closed && identityRef.current === identity) {
             setSelectedItemId(null);
             setDismissedDetailsItemId(null);
           }
@@ -620,26 +614,37 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
       <View className="items-center justify-center px-6 py-16">
         <ActivityIndicator size="large" color={colors.accent} />
       </View>
-    ) : hasItemsSnapshot || !itemsError ? (
+    ) : (
       <ListItemEmptyState
         onAdd={() => void handleAddPress()}
         disabled={addDisabled}
       />
-    ) : undefined;
+    );
     return (
       <ListBottomFade>
         <Animated.FlatList
           ref={listRef}
           style={{ flex: 1, minHeight: 0 }}
           itemLayoutAnimation={ROW_TRANSITION}
-          data={showSpinner || wishlist.view === 'wishlist' ? NO_ITEMS : items}
+          data={
+            loadFailed || showSpinner || wishlist.view === 'wishlist'
+              ? NO_ITEMS
+              : items
+          }
           keyExtractor={(item) => item.item_id}
           ListHeaderComponent={titleBlock}
           ListEmptyComponent={
-            wishlist.view === 'ranked' ? listEmpty : undefined
+            loadFailed ? (
+              <LoadErrorCard
+                title="Couldn't load this list"
+                onRetry={() => void Promise.all([reload(), wishlist.reload()])}
+              />
+            ) : wishlist.view === 'ranked' ? (
+              listEmpty
+            ) : undefined
           }
           ListFooterComponent={
-            wishlist.view === 'wishlist' ? (
+            wishlist.view === 'wishlist' && !loadFailed ? (
               <WishlistSection
                 wishlist={wishlist}
                 listTitle={detailsTitle}
@@ -679,6 +684,8 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
         optionsKey={screenIdentity}
         rankingMode={rankingMode}
         optionsDisabled={optionsDisabled}
+        items={items}
+        wishlist={wishlist}
         optionsRef={optionsRef}
         onSaveOptions={updateListOptions}
         onOptionsVisibilityChange={setOptionsOpen}

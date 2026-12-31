@@ -3,6 +3,7 @@ import type { LayoutChangeEvent } from 'react-native';
 import { Pressable, Text, View } from 'react-native';
 import { Emoji } from '../design-system/components';
 import type { ListIcon } from '../design-system/tokens/colors';
+import type { Item } from '../services/itemsService';
 import type {
   ListOptionsInput,
   ListRankingMode,
@@ -17,6 +18,8 @@ import {
   type ListOptionsHandle,
   ListRankingOptions,
 } from './ListRankingOptions';
+import { ListShareButton } from './ListShareButton';
+import type { Wishlist } from './useWishlist';
 
 interface ListNavBarProps {
   title: string;
@@ -26,6 +29,8 @@ interface ListNavBarProps {
   optionsKey: string;
   rankingMode: ListRankingMode;
   optionsDisabled: boolean;
+  items: Item[];
+  wishlist: Pick<Wishlist, 'wishes' | 'status'>;
   optionsRef: Ref<ListOptionsHandle>;
   onSaveOptions: (options: ListOptionsInput) => Promise<void>;
   onOptionsVisibilityChange: (open: boolean) => void;
@@ -45,6 +50,8 @@ export function ListNavBar({
   optionsKey,
   rankingMode,
   optionsDisabled,
+  items,
+  wishlist,
   optionsRef,
   onSaveOptions,
   onOptionsVisibilityChange,
@@ -62,6 +69,14 @@ export function ListNavBar({
       <NavBarTitle visible={scrolled}>
         {emoji ? `${emoji} ${title}` : title}
       </NavBarTitle>
+      <ListShareButton
+        title={title}
+        description={description}
+        rankingMode={rankingMode}
+        items={items}
+        wishes={wishlist.wishes}
+        disabled={optionsDisabled || wishlist.status !== 'loaded'}
+      />
       <ListRankingOptions
         ref={optionsRef}
         key={optionsKey}

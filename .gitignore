@@ -2,11 +2,6 @@
 !CLAUDE.md
 !fastapi/.python-version
 
-.coverage
-.coverage.*
-coverage.json
-htmlcov/
-
 *.dot
 
 .husky/

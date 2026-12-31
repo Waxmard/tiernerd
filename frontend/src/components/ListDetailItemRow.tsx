@@ -18,12 +18,11 @@ import {
 
 export const TABULAR_NUMS = { fontVariant: ['tabular-nums' as const] };
 
-export interface ItemRankBadgeProps {
+interface ItemRankBadgeProps {
   rankingMode: ListRankingMode;
   rating: number;
   rank: number | null;
   size?: 'md' | 'lg';
-  className?: string;
   onCard?: boolean;
 }
 
@@ -32,7 +31,6 @@ export const ItemRankBadge: React.FC<ItemRankBadgeProps> = ({
   rating,
   rank,
   size = 'md',
-  className,
   onCard = false,
 }) => {
   const { colors } = useTheme();
@@ -66,10 +64,7 @@ export const ItemRankBadge: React.FC<ItemRankBadgeProps> = ({
         sizeClass,
         'items-center justify-center shrink-0',
         tintClass,
-        className,
-      ]
-        .filter(Boolean)
-        .join(' ')}
+      ].join(' ')}
     >
       {scoreParts ? (
         <Text

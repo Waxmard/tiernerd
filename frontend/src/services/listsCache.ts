@@ -33,6 +33,16 @@ export function enqueueListCacheWrite(
   return current;
 }
 
+const parseArray = (raw: string | null): unknown[] | null => {
+  if (!raw) return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
 const isNullableString = (value: unknown): value is string | null =>
   value === null || typeof value === 'string';
 
@@ -69,15 +79,8 @@ export function parseCachedListItems(
   raw: string | null,
   listId: string
 ): Item[] | null {
-  if (!raw) return null;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return null;
-  }
-  if (!Array.isArray(parsed)) return null;
-  return parsed.every((item) => isItem(item, listId))
+  const parsed = parseArray(raw);
+  return parsed?.every((item) => isItem(item, listId))
     ? parsed.map((item) => ({
         ...item,
         manual_rating: item.manual_rating ?? null,
@@ -103,15 +106,8 @@ export function parseCachedWishes(
   raw: string | null,
   listId: string
 ): Wish[] | null {
-  if (!raw) return null;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return null;
-  }
-  if (!Array.isArray(parsed)) return null;
-  return parsed.every((wish) => isWish(wish, listId)) ? parsed : null;
+  const parsed = parseArray(raw);
+  return parsed?.every((wish) => isWish(wish, listId)) ? parsed : null;
 }
 
 export function sortListsByRecency(lists: ListSimple[]): ListSimple[] {
@@ -154,15 +150,8 @@ const isListSimple = (value: unknown): value is CachedListSimple => {
 };
 
 export function parseCachedLists(raw: string | null): ListSimple[] | null {
-  if (!raw) return null;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return null;
-  }
-  if (!Array.isArray(parsed)) return null;
-  return parsed.every(isListSimple)
+  const parsed = parseArray(raw);
+  return parsed?.every(isListSimple)
     ? sortListsByRecency(
         parsed.map((list) => ({
           ...list,
@@ -184,9 +173,9 @@ export interface ListDetailDataState {
   listDescription: string | null;
   listIcon: ListIcon | null;
   rankingMode: ListRankingMode;
-  metadataError: boolean;
   metadataLoaded: boolean;
   hasMetadataSnapshot: boolean;
+  metadataFailed: boolean;
 }
 
 export interface ListDetailLifecycle {
@@ -222,9 +211,9 @@ export const createListDetailState = (
   listDescription: null,
   listIcon: null,
   rankingMode: 'score',
-  metadataError: false,
   metadataLoaded: false,
   hasMetadataSnapshot: false,
+  metadataFailed: false,
 });
 
 export const createListDetailLifecycle = (options: {
@@ -309,21 +298,12 @@ export const canWriteCachedSummary = (
 
 export const deactivateLifecycle = (lifecycle: ListDetailLifecycle): void => {
   lifecycle.active = false;
-  lifecycle.itemsRequest += 1;
-  lifecycle.metadataRequest += 1;
-  lifecycle.cacheVersion += 1;
-  lifecycle.itemsAcceptedLive = false;
-  lifecycle.metadataAcceptedLive = false;
+  invalidateLifecycleReads(lifecycle);
 };
 
 export const evictLifecycleList = (lifecycle: ListDetailLifecycle): number => {
   lifecycle.deleted = true;
-  lifecycle.itemsRequest += 1;
-  lifecycle.metadataRequest += 1;
-  lifecycle.cacheVersion += 1;
-  lifecycle.itemsAcceptedLive = false;
-  lifecycle.metadataAcceptedLive = false;
-  return lifecycle.cacheVersion;
+  return invalidateLifecycleReads(lifecycle);
 };
 
 export const invalidateLifecycleReads = (
@@ -361,7 +341,6 @@ export const createInvalidatedReadState = (
   listDescription: null,
   listIcon: null,
   rankingMode: 'score',
-  metadataError: true,
   metadataLoaded: false,
   hasMetadataSnapshot: false,
 });

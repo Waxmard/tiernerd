@@ -23,8 +23,6 @@ dependencies = [
     "email-validator>=2.3.0",
     "greenlet>=2.0.0",
     "google-auth[requests]>=2.0.0",
-    "google-cloud-storage>=3.17.1",
-    "pillow>=13.0.0",
     "python-multipart>=0.0.33",
 ]
 
@@ -42,7 +40,10 @@ target-version = "py314"
 docstring-code-format = true
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "PL", "S"]
+select = [
+    "E", "F", "I", "B", "UP", "SIM", "RUF", "PL", "S",
+    "C90", "BLE", "C4", "RET", "PERF", "ERA", "PGH",
+]
 # PLR* are subjective refactor suggestions. Keep PLE (errors) + PLW (warnings)
 # which catch real bugs.
 ignore = [
@@ -51,6 +52,9 @@ ignore = [
     "PLR0917",
     "PLR2004",  # magic-value-comparison (too noisy in tests, HTTP codes)
 ]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 12
 
 [tool.ruff.lint.isort]
 combine-as-imports = true
@@ -71,7 +75,7 @@ extend-immutable-calls = [
 [tool.ruff.lint.per-file-ignores]
 "app/core/constants.py" = ["S105"]
 "app/db/database.py" = ["PLC0415"]
-"app/main.py" = ["S104"]
+"app/main.py" = ["BLE001"]
 "tests/**" = [
     "S101",     # asserts allowed in tests
     "S105",     # hardcoded test passwords
@@ -89,11 +93,6 @@ follow_untyped_imports = true
 disallow_untyped_decorators = false
 
 [[tool.mypy.overrides]]
-module = "google.cloud.*"
-follow_untyped_imports = false
-ignore_missing_imports = true
-
-[[tool.mypy.overrides]]
 module = ["app.services.gemini", "app.services.google_auth"]
 disallow_untyped_calls = false
 
@@ -105,7 +104,6 @@ disable_error_code = ["call-arg"]
 dev = [
     "pytest>=7.3.1",
     "pytest-asyncio>=0.21.0",
-    "pytest-cov>=7.0.0",
     "httpx>=0.24.0",
     "aiosqlite>=0.19.0",
     "psycopg[binary,pool]>=3.1.12",
@@ -115,33 +113,8 @@ dev = [
     "types-python-jose>=3.3.4",
 ]
 
-[tool.coverage.run]
-source = ["app"]
-concurrency = ["greenlet", "thread"]
-omit = [
-    "app/__init__.py",
-    "app/main.py",
-    "app/settings.py",
-    "app/db/database.py",
-    "app/*/__init__.py",
-]
-
-[tool.coverage.report]
-exclude_lines = [
-    "pragma: no cover",
-    "def __repr__",
-    "raise AssertionError",
-    "raise NotImplementedError",
-    "if __name__ == .__main__.:",
-    "if TYPE_CHECKING:",
-]
-
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 pythonpath = ["."]
-filterwarnings = [
-    "ignore::DeprecationWarning",
-    "ignore::PendingDeprecationWarning",
-]

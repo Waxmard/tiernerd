@@ -34,7 +34,6 @@ depends_on = [
     "app.core",
     "app.crud",
     "app.db",
-    "app.schemas",
     "app.settings",
 ]
 

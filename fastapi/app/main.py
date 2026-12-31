@@ -1,8 +1,12 @@
-from fastapi import FastAPI
+import logging
+
+from fastapi import FastAPI, Response, status
 from sqlalchemy import text
 
 from app.api.api import api_router
 from app.db.database import create_tables, engine
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title="Ranking App API",
@@ -24,7 +28,7 @@ async def root() -> dict[str, str]:
 
 
 @app.get("/health")
-async def health_check() -> dict[str, str]:
+async def health_check(response: Response) -> dict[str, str]:
     """Check database connectivity for container monitoring."""
     try:
         async with engine.connect() as conn:
@@ -36,17 +40,12 @@ async def health_check() -> dict[str, str]:
             "version": "0.1.0",
             "database": "connected",
         }
-    except Exception as e:
+    except Exception:
+        logger.exception("Health check could not reach the database")
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
         return {
             "status": "unhealthy",
             "service": "tiernerd-backend",
             "version": "0.1.0",
             "database": "disconnected",
-            "error": str(e),
         }
-
-
-if __name__ == "__main__":
-    import uvicorn
-
-    uvicorn.run("app.main:app", host="0.0.0.0", port=8000, reload=True)

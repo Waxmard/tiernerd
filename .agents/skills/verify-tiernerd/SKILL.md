@@ -41,12 +41,11 @@ AI suggestions go through Vertex project `tiernerd-dev` with the same model as d
 
 ```js
 const url = 'http://127.0.0.1:8082';
-const tab = await browser.open({ name: 'verify', app: 'own' });
-await tab.emulate({ device: 'iPhone 15' });
-await tab.setDialogs('dismiss');
+const { start } = await import(`${process.cwd()}/.agents/skills/verify-tiernerd/drive.mjs`);
+const tab = await start(browser, url);
 ```
 
-- `app: 'own'` keeps the drive out of the user's Chrome.
+- Always open the tab with `start`, never `browser.open`. It opens its own browser at iPhone size, dismisses dialogs, and makes clicks, fills and waits allow 10 s for the control and let fades finish. A miss lists the controls on screen.
 - Start from the signed-in baseline in [features/README.md](features/README.md).
 - Code edits arrive by hot reload. `tab.reload()` keeps storage, so it is the persistence round-trip.
 - Labelled controls are `` `aria/<label>` `` exactly as the feature file writes it. Dynamic or duplicated labels come from `tab.observe()`, then `tab.id(n)`.
@@ -70,10 +69,10 @@ The web build cannot show these. Report each one the change touches as not drive
 - the on-screen keyboard and anything positioned relative to it;
 - native alert appearance and button labels;
 - pull to refresh;
-- the photo picker (`My photo`);
 - VoiceOver actions;
 - safe-area insets;
 - haptics;
+- the iOS share sheet (`Share list` opens it);
 - anything in `frontend/ios` or a native dependency.
 
 ## Evidence
@@ -102,12 +101,13 @@ Report the outcome as one of `clean`, `changed`, or `blocked`, with the evidence
 
 ## Gotchas
 
-- A confirm raised by a click on a tab with no dialog policy wedges the tab: every later call fails with `Operation aborted`, including `handleDialog`. Close the tab and open a new one. Setting `setDialogs('dismiss')` right after `open` avoids it.
+- A confirm raised by a click on a tab with no dialog policy wedges the tab: every later call fails with `Operation aborted`, including `handleDialog`. Close the tab and open a new one. `start` sets the policy.
 - A dev warning banner that covers a control is closed with its own close button, not suppressed in app code.
 - The console's `<button> cannot contain a nested <button>` error on Home comes from the list card's emoji button inside the card button; it is a dev warning, not a failure.
 - An idle tab can freeze ("frozen and could not be resumed"). Close it, open a new one and re-run the seed; server data is untouched.
 - `waitForText` matches visible text only. A label that exists only as an accessibility label (`Back`, `List options`) needs `waitForSelector('aria/…')`.
 - `tab.reload()` can reopen the last screen instead of Home (navigation state is stored per user), so wait for the screen the bullet expects.
 - Sheets fade in and out, so a text wait can resolve mid-fade. Before a screenshot of the screen behind a sheet, wait until the sheet's text is gone.
+- To wait for something to disappear, pass `{ hidden: true }` to `waitFor`. `tab.id(n).click()` does not wait for fades; call `tab.observe()` right before it.
 - Radios do not expose their checked state on web (`tab.observe()` reports every one unchecked). Read the choice from a screenshot or the API.
 - AI fills a new list's or item's emoji a moment after it is created, so `List emoji:` and `Change emoji for …` buttons can appear late.

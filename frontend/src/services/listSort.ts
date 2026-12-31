@@ -42,6 +42,12 @@ export function parseListSort(raw: unknown): ListSort {
     : 'modified';
 }
 
+const calendarDay = (date: Date): number =>
+  Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
+
+export const calendarDaysAgo = (date: Date, now = new Date()): number =>
+  Math.max(0, calendarDay(now) - calendarDay(date));
+
 const byId = (a: ListSimple, b: ListSimple): number =>
   a.list_id < b.list_id ? -1 : a.list_id > b.list_id ? 1 : 0;
 

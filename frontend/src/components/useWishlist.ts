@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNotify } from '../providers/NotificationProvider';
-import { useSync } from '../providers/SyncProvider';
+import { useNotifyWhenOnline, useSync } from '../providers/SyncProvider';
 import { duplicateItemName, normalizeItemName } from '../services/itemNames';
 import { type Item, itemsService, type Wish } from '../services/itemsService';
 import type { ListView } from '../services/listsCache';
@@ -12,8 +12,19 @@ import type { ItemFormDraft } from './itemWorkspaceTypes';
 const AUTH_ERROR = 'Authentication required';
 const DUPLICATE_WISH_ERROR = 'This is already on your wishlist.';
 
+type WishlistStatus = 'loading' | 'failed' | 'loaded';
+
+const readLocalWishes = async (userId: string, listId: string) => {
+  const cached = await localLibrary.readWishes(userId, listId);
+  return {
+    cached: cached !== null,
+    wishes: cached ?? reconcileWishes(listId, [], await pendingOps(userId)),
+  };
+};
+
 export interface Wishlist {
   wishes: Wish[];
+  status: WishlistStatus;
   view: ListView;
   setView: (view: ListView) => void;
   selected: Wish | null;
@@ -41,9 +52,14 @@ export function useWishlist({
 }): Wishlist {
   const { mutate, isOffline, lastSyncedAt } = useSync();
   const notify = useNotify();
+  const notifyWhenOnline = useNotifyWhenOnline();
   const [stored, setStored] = useState<Wish[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const scope = `${userId}:${listId}`;
+  const [loadState, setLoadState] = useState<{
+    scope: string;
+    status: WishlistStatus;
+  }>({ scope: '', status: 'loading' });
   const [viewState, setViewState] = useState<{
     scope: string;
     view: ListView;
@@ -53,27 +69,36 @@ export function useWishlist({
   live.current = { userId, listId };
 
   const syncStored = useCallback(async (owner: string, forList: string) => {
-    const next = await localLibrary.readWishes(owner, forList);
+    const { wishes } = await readLocalWishes(owner, forList);
     if (live.current.userId === owner && live.current.listId === forList)
-      setStored(next);
+      setStored(wishes);
   }, []);
 
   const load = useCallback(
     async (isActive: () => boolean) => {
       if (!userId) return;
-      const cached = await localLibrary.readWishes(userId, listId);
+      const local = await readLocalWishes(userId, listId);
       if (!isActive()) return;
-      setStored(cached);
-      if (!token || isOffline) return;
-      const server = await itemsService
-        .getWishes(listId, token)
-        .catch(() => null);
-      if (!server || !isActive()) return;
+      setStored(local.wishes);
+      if (local.cached) setLoadState({ scope, status: 'loaded' });
+      const server =
+        !token || isOffline
+          ? null
+          : await itemsService.getWishes(listId, token).catch(() => null);
+      if (!isActive()) return;
+      if (!server) {
+        if (!local.cached) setLoadState({ scope, status: 'failed' });
+        notifyWhenOnline("Couldn't load your wishlist.");
+        return;
+      }
       const merged = reconcileWishes(listId, server, await pendingOps(userId));
+      if (isActive()) {
+        setStored(merged);
+        setLoadState({ scope, status: 'loaded' });
+      }
       await localLibrary.writeWishes(userId, listId, merged);
-      if (isActive()) setStored(merged);
     },
-    [userId, token, listId, isOffline]
+    [userId, token, listId, scope, isOffline, notifyWhenOnline]
   );
 
   useEffect(() => {
@@ -187,7 +212,8 @@ export function useWishlist({
         void suggestIcon(wish)
           .then(async (icon) => {
             if (!icon) return;
-            const entry = (await localLibrary.readWishes(userId, listId)).find(
+            const saved = await readLocalWishes(userId, listId);
+            const entry = saved.wishes.find(
               (candidate) => candidate.wish_id === wish.wish_id
             );
             if (entry && !entry.icon) await setWishIcon(entry, icon);
@@ -232,6 +258,7 @@ export function useWishlist({
 
   return {
     wishes,
+    status: loadState.scope === scope ? loadState.status : 'loading',
     view,
     setView,
     selected,

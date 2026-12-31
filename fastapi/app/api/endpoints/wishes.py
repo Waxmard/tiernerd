@@ -12,9 +12,8 @@ from app.core.constants import (
 )
 from app.crud import item as item_crud, list as list_crud, wish as wish_crud
 from app.db.database import get_db
-from app.db.models import Wish as WishModel
+from app.db.models import User as UserModel, Wish as WishModel
 from app.schemas.item import Wish, WishCreate, WishUpdate
-from app.schemas.user import User
 from app.services.auth import get_current_user
 
 router = APIRouter()
@@ -24,7 +23,7 @@ router = APIRouter()
 async def read_wishes(
     list_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: UserModel = Depends(get_current_user),
 ) -> list[Wish]:
     if await list_crud.get_by_id_and_user(db, list_id, current_user.user_id) is None:
         raise HTTPException(
@@ -41,7 +40,7 @@ async def create_wish(
     list_id: uuid.UUID,
     wish_in: WishCreate,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: UserModel = Depends(get_current_user),
 ) -> Wish:
     list_obj = await list_crud.get_by_id_and_user(
         db, list_id, current_user.user_id, for_update=True
@@ -94,7 +93,7 @@ async def update_wish(
     wish_id: uuid.UUID,
     wish_in: WishUpdate,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: UserModel = Depends(get_current_user),
 ) -> Wish:
     list_obj = await list_crud.get_by_id_and_user(
         db, list_id, current_user.user_id, for_update=True
@@ -119,7 +118,7 @@ async def delete_wish(
     list_id: uuid.UUID,
     wish_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: UserModel = Depends(get_current_user),
 ) -> None:
     if await list_crud.get_by_id_and_user(db, list_id, current_user.user_id) is None:
         raise HTTPException(

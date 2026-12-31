@@ -50,13 +50,11 @@ Thumbs.db
 
 # Testing
 tests/
-.coverage
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
 .uv-cache/
 .cache/
-htmlcov/
 .tox/
 
 # Docs, CI and local dev files not needed at runtime

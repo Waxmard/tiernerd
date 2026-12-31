@@ -8,7 +8,6 @@ __pycache__/
 .mypy_cache/
 .pytest_cache/
 .ruff_cache/
-.coverage
 .env
 .env.local
 *.md

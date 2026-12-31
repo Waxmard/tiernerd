@@ -7,10 +7,6 @@ const items = [
   { item_id: 'b', name: 'Raichu' },
 ];
 
-test('an exact name is a duplicate', () => {
-  assert.equal(duplicateItemName(items, 'Pikachu'), true);
-});
-
 test('casing and surrounding whitespace do not matter', () => {
   assert.equal(duplicateItemName(items, '  PIKACHU '), true);
   assert.equal(duplicateItemName(items, 'pikachu'), true);

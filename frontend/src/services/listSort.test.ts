@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   applyListOrder,
+  calendarDaysAgo,
   parseListSort,
   reconcileListSort,
   sortLists,
@@ -23,6 +24,14 @@ const list = (overrides: Partial<ListSimple>): ListSimple => ({
 });
 
 const ids = (lists: ListSimple[]): string[] => lists.map((l) => l.list_id);
+
+test('calendarDaysAgo counts local dates, not 24-hour blocks', () => {
+  const morning = new Date(2026, 2, 9, 8);
+  assert.equal(calendarDaysAgo(new Date(2026, 2, 9, 0, 1), morning), 0);
+  assert.equal(calendarDaysAgo(new Date(2026, 2, 8, 23), morning), 1);
+  assert.equal(calendarDaysAgo(new Date(2026, 2, 7, 9), morning), 2);
+  assert.equal(calendarDaysAgo(new Date(2026, 2, 10, 1), morning), 0);
+});
 
 test('modified sorts newest update first', () => {
   const lists = [

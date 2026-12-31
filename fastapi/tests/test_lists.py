@@ -38,7 +38,7 @@ class TestReadLists:
         data = response.json()
         assert len(data) == 0
 
-    async def test_read_lists_pagination_multiple_lists(
+    async def test_read_lists_orders_by_recency_then_id(
         self,
         client: AsyncClient,
         test_user: User,
@@ -50,25 +50,17 @@ class TestReadLists:
                 ListModel(
                     list_id=uuid.UUID(int=number),
                     user_id=test_user.user_id,
-                    title=f"Pagination Test List {number}",
+                    title=f"List {number}",
                     created_at=datetime(2023, 1, 1, tzinfo=UTC),
                     updated_at=datetime(2024, 1, day, tzinfo=UTC),
                 )
             )
         await test_db.commit()
 
-        first = await client.get("/api/lists/?limit=2", headers=auth_headers)
-        assert first.status_code == 200
-        assert [row["list_id"] for row in first.json()] == [
-            str(uuid.UUID(int=4)),
-            str(uuid.UUID(int=1)),
-        ]
-
-        second = await client.get("/api/lists/?skip=2&limit=2", headers=auth_headers)
-        assert second.status_code == 200
-        assert [row["list_id"] for row in second.json()] == [
-            str(uuid.UUID(int=3)),
-            str(uuid.UUID(int=2)),
+        response = await client.get("/api/lists/", headers=auth_headers)
+        assert response.status_code == 200
+        assert [row["list_id"] for row in response.json()] == [
+            str(uuid.UUID(int=number)) for number in (4, 1, 3, 2)
         ]
 
 

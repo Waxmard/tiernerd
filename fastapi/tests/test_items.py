@@ -108,6 +108,27 @@ class TestCreateItem:
         assert [row["rating"] for row in rows] == [8.3, 7.1, 5.8, 4.1]
         assert all(row["position"] for row in rows)
 
+    @pytest.mark.parametrize("gap", [0, 1])
+    async def test_repeated_inserts_at_one_gap_never_run_out_of_keys(
+        self, client: AsyncClient, test_list: ListModel, auth_headers: dict, gap: int
+    ):
+        expected: list[str] = []
+        for index in range(90):
+            name = f"Item {index}"
+            response = await client.post(
+                "/api/items/",
+                params={"list_id": str(test_list.list_id)},
+                json={"name": name, "gap": gap},
+                headers=auth_headers,
+            )
+            assert response.status_code == 200
+            expected.insert(min(gap, index), name)
+
+        rows = await client.get(
+            f"/api/lists/{test_list.list_id}/items", headers=auth_headers
+        )
+        assert [row["name"] for row in reversed(rows.json())] == expected
+
     async def test_create_item_unauthenticated(
         self, client: AsyncClient, test_list: ListModel
     ):
@@ -310,6 +331,7 @@ class TestUpdateItem:
                 item_url, json={"name": "OTHER"}, headers=auth_headers
             )
         assert conflict.status_code == 409
+        assert conflict.json()["detail"] == ITEM_NAME_ALREADY_EXISTS_ERROR
         await test_db.refresh(test_list)
         assert test_list.updated_at == original_updated_at
 
@@ -684,31 +706,6 @@ class TestDuplicateNameRace:
             .where(ItemModel.list_id == list_id)
         )
         assert stored == 1
-
-    async def test_update_reports_database_conflict(
-        self,
-        client: AsyncClient,
-        test_list: ListModel,
-        test_item: ItemModel,
-        auth_headers: dict,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        created = await client.post(
-            "/api/items/",
-            params={"list_id": str(test_list.list_id)},
-            json={"name": "Other"},
-            headers=auth_headers,
-        )
-        assert created.status_code == 200
-
-        self.bypass_precheck(monkeypatch)
-        response = await client.put(
-            f"/api/items/items/{test_item.item_id}",
-            json={"name": "other"},
-            headers=auth_headers,
-        )
-        assert response.status_code == 409
-        assert response.json()["detail"] == ITEM_NAME_ALREADY_EXISTS_ERROR
 
     async def test_unrelated_integrity_error_is_reraised(
         self,

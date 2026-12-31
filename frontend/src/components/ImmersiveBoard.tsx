@@ -29,13 +29,11 @@ import Animated, {
   FadeOutDown,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Emoji } from '../design-system/components';
+import { Button, Emoji } from '../design-system/components';
 import type { ListIcon } from '../design-system/tokens/colors';
 import { useAuth } from '../providers/AuthContext';
-import { useSync } from '../providers/SyncProvider';
 import { useTheme } from '../providers/ThemeProvider';
 import { SceneBackdrop } from './SceneBackdrop';
-import { WorkspacePhotoBackdrop } from './WorkspacePhotoBackdrop';
 
 const MaskedView = MaskedViewNative as unknown as ComponentType<
   ViewProps & { maskElement: ReactElement }
@@ -43,23 +41,9 @@ const MaskedView = MaskedViewNative as unknown as ComponentType<
 
 export function ImmersiveScreenShell({ children }: { children: ReactNode }) {
   const { workspaceAppearance } = useTheme();
-  const { user, token } = useAuth();
-  const { isOffline } = useSync();
-  const [failedPhotoId, setFailedPhotoId] = useState<string | null>(null);
-  useEffect(() => {
-    if (!isOffline) setFailedPhotoId(null);
-  }, [isOffline]);
-  const photoId = user?.backgroundPhotoId;
   return (
     <View className="flex-1 min-h-0 bg-canvas dark:bg-canvas-dark">
-      {token && photoId && photoId !== failedPhotoId ? (
-        <WorkspacePhotoBackdrop
-          key={photoId}
-          photoId={photoId}
-          token={token}
-          onError={setFailedPhotoId}
-        />
-      ) : workspaceAppearance.background === 'none' ? null : (
+      {workspaceAppearance.background === 'none' ? null : (
         <SceneBackdrop
           scene={workspaceAppearance.background}
           className="absolute inset-0"
@@ -374,32 +358,38 @@ export function FloatingActions({
   );
 }
 
-export function ListIdentityBadge({
-  icon,
-  size = 'md',
+export function LoadErrorCard({
+  title,
+  onRetry,
 }: {
-  icon?: ListIcon | null;
-  size?: 'sm' | 'md' | 'lg';
+  title: string;
+  onRetry: () => void;
 }) {
-  const boxClass =
-    size === 'sm'
-      ? 'w-7 h-7 rounded-lg'
-      : size === 'lg'
-        ? 'w-12 h-12 rounded-2xl'
-        : 'w-9 h-9 rounded-xl';
-  const iconSize = size === 'sm' ? 16 : size === 'lg' ? 28 : 20;
-  const emoji = icon || null;
-  if (!emoji) return null;
-
   return (
-    <View
-      className={[
-        boxClass,
-        'shrink-0 items-center justify-center overflow-hidden border border-card-line dark:border-card-line-dark',
-        'bg-card-tint dark:bg-card-tint-dark',
-      ].join(' ')}
-    >
-      <Emoji symbol={emoji} size={iconSize} />
+    <View className="mt-3 w-full items-center gap-3 rounded-2xl border border-card-line bg-card px-4 py-8 dark:border-card-line-dark dark:bg-card-dark">
+      <Emoji symbol="⚠️" size={40} />
+      <View className="items-center gap-1">
+        <Text className="text-title-medium font-semibold text-center text-card-ink dark:text-card-ink-dark">
+          {title}
+        </Text>
+        <Text className="text-body-medium text-center text-card-ink-muted dark:text-card-ink-muted-dark">
+          Check your connection and try again.
+        </Text>
+      </View>
+      <Button
+        title="Try again"
+        variant="secondary"
+        size="small"
+        onPress={onRetry}
+      />
+    </View>
+  );
+}
+
+export function ListIdentityBadge({ icon }: { icon: ListIcon }) {
+  return (
+    <View className="w-12 h-12 rounded-2xl shrink-0 items-center justify-center overflow-hidden border border-card-line dark:border-card-line-dark bg-card-tint dark:bg-card-tint-dark">
+      <Emoji symbol={icon} size={28} />
     </View>
   );
 }

@@ -1,5 +1,4 @@
 import type { Item } from '../services/itemsService';
-import type { ListRankingMode } from '../services/listsService';
 import type {
   LandingRange,
   ManualRatingBounds,
@@ -36,8 +35,6 @@ export interface ItemWorkspaceState {
 export interface UseItemWorkspaceOptions {
   userId: string | null;
   listId: string;
-  listTitle: string;
-  rankingMode?: ListRankingMode;
   items: Item[];
   onItemsChanged: (
     item?: Item,

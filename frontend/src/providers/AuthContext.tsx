@@ -14,6 +14,7 @@ import { Platform } from 'react-native';
 import { type User as ApiUser, authService } from '../services/authService';
 import {
   googleSignInAvailable,
+  renewNativeGoogleToken,
   signInNativeGoogle,
   signOutNativeGoogle,
 } from '../services/googleSignIn';
@@ -30,7 +31,6 @@ interface User {
   email: string;
   displayName: string;
   photoUrl?: string;
-  backgroundPhotoId: string | null;
   listSort: ListSort;
 }
 
@@ -43,7 +43,7 @@ interface AuthContextType {
   signInWithGoogle: () => Promise<void>;
   googleAvailable: boolean;
   signOut: () => Promise<void>;
-  updateUser: (apiUser: ApiUser) => Promise<void>;
+  renewSession: (userId: string) => Promise<string | null>;
   setListSort: (listSort: ListSort) => Promise<void>;
 }
 
@@ -69,7 +69,6 @@ const toLocalUser = (apiUser: ApiUser): User => ({
   email: apiUser.email,
   displayName: apiUser.username || apiUser.email.split('@')[0] || apiUser.email,
   photoUrl: apiUser.photo_url ?? undefined,
-  backgroundPhotoId: apiUser.background_photo_id ?? null,
   listSort: parseListSort(apiUser.list_sort),
 });
 
@@ -82,8 +81,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const signInPending = useRef(false);
   const userRef = useRef<User | null>(null);
   userRef.current = user;
+  const sessionRef = useRef(0);
+  const renewalRef = useRef<Promise<string | null> | null>(null);
 
   const saveAuthState = useCallback(async (newToken: string, newUser: User) => {
+    sessionRef.current += 1;
     await AsyncStorage.setItem(AUTH_TOKEN_KEY, newToken);
     await AsyncStorage.setItem(USER_DATA_KEY, JSON.stringify(newUser));
     setUser(newUser);
@@ -91,9 +93,40 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   }, []);
 
   const clearAuthState = useCallback(async () => {
+    sessionRef.current += 1;
     await AsyncStorage.multiRemove([AUTH_TOKEN_KEY, USER_DATA_KEY]);
     setUser(null);
     setToken(null);
+  }, []);
+
+  const renewSession = useCallback((userId: string): Promise<string | null> => {
+    const renew = async (): Promise<string | null> => {
+      const before = sessionRef.current;
+      const idToken = await renewNativeGoogleToken();
+      if (!idToken) return null;
+      const result = await authService.loginWithGoogle(idToken);
+      if (
+        before !== sessionRef.current ||
+        !result.token ||
+        result.user?.user_id !== userId
+      )
+        return null;
+      sessionRef.current += 1;
+      const renewed = sessionRef.current;
+      await AsyncStorage.setItem(AUTH_TOKEN_KEY, result.token);
+      if (renewed !== sessionRef.current) return null;
+      setToken(result.token);
+      return result.token;
+    };
+    renewalRef.current ??= renew()
+      .catch((error: unknown) => {
+        console.warn('Session renewal failed:', error);
+        return null;
+      })
+      .finally(() => {
+        renewalRef.current = null;
+      });
+    return renewalRef.current;
   }, []);
 
   useEffect(() => {
@@ -105,14 +138,17 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     };
 
     const revalidate = async (storedToken: string, userId: string) => {
+      const session = sessionRef.current;
+      const isStale = () => cancelled || session !== sessionRef.current;
       const before = await pendingOps(userId);
       const result = await authService.validateToken(storedToken);
       const after = await pendingOps(userId);
-      if (cancelled) {
+      if (isStale()) {
         return;
       }
       if (result.tokenRejected) {
-        await clearAuthState();
+        const renewed = await renewSession(userId);
+        if (!renewed && !isStale()) await clearAuthState();
         return;
       }
       if (result.error) {
@@ -133,11 +169,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     };
 
     const restore = async () => {
-      void AsyncStorage.getAllKeys().then((keys) =>
-        AsyncStorage.multiRemove(
-          keys.filter((key) => key.startsWith('rankingDraft:v1:'))
-        )
-      );
       const [storedToken, storedUser] = await Promise.all([
         AsyncStorage.getItem(AUTH_TOKEN_KEY),
         AsyncStorage.getItem(USER_DATA_KEY),
@@ -168,7 +199,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     return () => {
       cancelled = true;
     };
-  }, [clearAuthState]);
+  }, [clearAuthState, renewSession]);
 
   const signInWithGoogle = useCallback(async (): Promise<void> => {
     if (Platform.OS !== 'ios') {
@@ -205,16 +236,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   }, [saveAuthState]);
 
-  const updateUser = useCallback(async (apiUser: ApiUser): Promise<void> => {
-    const localUser = {
-      ...toLocalUser(apiUser),
-      listSort: userRef.current?.listSort ?? 'modified',
-    };
-    userRef.current = localUser;
-    setUser(localUser);
-    await AsyncStorage.setItem(USER_DATA_KEY, JSON.stringify(localUser));
-  }, []);
-
   const setListSort = useCallback(async (listSort: ListSort): Promise<void> => {
     const current = userRef.current;
     if (!current) return;
@@ -226,6 +247,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const signOut = useCallback(async () => {
     try {
+      sessionRef.current += 1;
       setIsLoading(true);
       if (user) {
         await AsyncStorage.multiRemove([
@@ -259,7 +281,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       signInWithGoogle,
       googleAvailable: Platform.OS === 'ios' && googleSignInAvailable,
       signOut,
-      updateUser,
+      renewSession,
       setListSort,
     }),
     [
@@ -270,7 +292,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       error,
       signInWithGoogle,
       signOut,
-      updateUser,
+      renewSession,
       setListSort,
     ]
   );

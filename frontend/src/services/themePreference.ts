@@ -13,7 +13,7 @@ export const WORKSPACE_SCENES = [
   'shore',
 ] as const;
 export type WorkspaceScene = (typeof WORKSPACE_SCENES)[number];
-export type WorkspaceBackground = WorkspaceScene | 'none';
+type WorkspaceBackground = WorkspaceScene | 'none';
 
 export interface WorkspaceAppearance {
   background: WorkspaceBackground;

@@ -21,8 +21,12 @@ import type {
   ListSimple,
 } from '../services/listsService';
 import { localLibrary } from '../services/localLibrary';
+import { confirmDestructive } from '../utils/confirm';
 import { newId } from '../utils/id';
-import { RankingModeSelector } from './ListRankingOptions';
+import {
+  RANKING_MODE_CHOICES,
+  RankingModeSelector,
+} from './ListRankingOptions';
 
 export interface CreatedList {
   listId: string;
@@ -36,6 +40,7 @@ export interface CreateListContentHandle {
 interface CreateListContentProps {
   onClose: () => void;
   onSuccess: (list: ListSimple) => void;
+  existingLists: ListSimple[];
   initialTitle?: string;
 }
 
@@ -46,7 +51,10 @@ type CreateListView = 'overview' | 'description' | 'ranking-mode';
 export const CreateListContent = forwardRef<
   CreateListContentHandle,
   CreateListContentProps
->(function CreateListContent({ onClose, onSuccess, initialTitle = '' }, ref) {
+>(function CreateListContent(
+  { onClose, onSuccess, existingLists, initialTitle = '' },
+  ref
+) {
   const { user, token } = useAuth();
   const { mutate } = useSync();
   const notify = useNotifyWhenOnline();
@@ -60,6 +68,9 @@ export const CreateListContent = forwardRef<
   const titleRef = useRef<TextInputInstance>(null);
   const hasVisitedOptionalFieldRef = useRef(false);
   const loadingRef = useRef(false);
+  const rankingChoice = RANKING_MODE_CHOICES.find(
+    (choice) => choice.value === rankingMode
+  );
 
   useEffect(() => {
     if (fieldError) titleRef.current?.focus();
@@ -75,10 +86,23 @@ export const CreateListContent = forwardRef<
 
   const requestClose = useCallback(async () => {
     if (loadingRef.current) return false;
+    const dirty =
+      title.trim() !== initialTitle.trim() ||
+      description.trim() !== '' ||
+      rankingMode !== 'rank';
+    if (
+      dirty &&
+      !(await confirmDestructive(
+        'Discard changes?',
+        'Your unsaved changes will be discarded.',
+        'Discard'
+      ))
+    )
+      return false;
     clearForm();
     onClose();
     return true;
-  }, [clearForm, onClose]);
+  }, [clearForm, description, initialTitle, onClose, rankingMode, title]);
 
   useImperativeHandle(ref, () => ({ requestClose }), [requestClose]);
 
@@ -98,6 +122,10 @@ export const CreateListContent = forwardRef<
     }
     if (Array.from(trimmedTitle).length > MAX_TITLE_LENGTH) {
       setFieldError(`Title must be ${MAX_TITLE_LENGTH} characters or less`);
+      return;
+    }
+    if (existingLists.some((list) => list.title === trimmedTitle)) {
+      setFieldError('List already exists for current user');
       return;
     }
     if (!token || !user) {
@@ -141,7 +169,7 @@ export const CreateListContent = forwardRef<
         }
       );
       if (outcome.status === 'rejected') {
-        if (outcome.message.toLowerCase().includes('title')) {
+        if (outcome.message.includes('already exists')) {
           setFieldError(outcome.message);
         } else {
           notify(outcome.message);
@@ -209,6 +237,7 @@ export const CreateListContent = forwardRef<
             accessibilityState={{ disabled: isLoading }}
             disabled={isLoading}
             onPress={openDescription}
+            style={({ pressed }) => (pressed ? { opacity: 0.7 } : undefined)}
             className="flex-row min-h-11 items-center gap-3 border border-control dark:border-control-dark rounded-[10px] px-3 py-2 mb-4"
           >
             <Emoji symbol="📝" size={20} />
@@ -232,7 +261,7 @@ export const CreateListContent = forwardRef<
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Ranking mode: ${rankingMode === 'rank' ? 'Ranked positions' : 'Scores out of 10'}`}
+            accessibilityLabel={`Ranking mode: ${rankingChoice?.title}`}
             accessibilityHint="Choose ranking mode"
             accessibilityState={{ disabled: isLoading }}
             disabled={isLoading}
@@ -240,17 +269,16 @@ export const CreateListContent = forwardRef<
               hasVisitedOptionalFieldRef.current = true;
               setView('ranking-mode');
             }}
+            style={({ pressed }) => (pressed ? { opacity: 0.7 } : undefined)}
             className="flex-row min-h-11 items-center gap-3 border border-control dark:border-control-dark rounded-[10px] px-3 py-2 mb-4"
           >
-            <Emoji symbol={rankingMode === 'rank' ? '🏆' : '🎯'} size={20} />
+            <Emoji symbol={rankingChoice?.emoji ?? ''} size={20} />
             <View className="flex-1 min-w-0">
               <Text className="text-body-medium font-semibold text-ink dark:text-ink-dark">
                 Ranking mode
               </Text>
               <Text className="text-body-small text-ink-muted dark:text-ink-muted-dark">
-                {rankingMode === 'rank'
-                  ? 'Ranked positions'
-                  : 'Scores out of 10'}
+                {rankingChoice?.title}
               </Text>
             </View>
             <Ionicons

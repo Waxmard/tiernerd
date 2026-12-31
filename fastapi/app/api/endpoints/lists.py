@@ -20,7 +20,7 @@ from app.core.constants import (
 )
 from app.crud import item as item_crud, list as list_crud
 from app.db.database import get_db
-from app.db.models import List as ListModel
+from app.db.models import List as ListModel, User as UserModel
 from app.schemas.item import Item, RankingSetRequest
 from app.schemas.list import (
     List,
@@ -29,12 +29,8 @@ from app.schemas.list import (
     ListSimple,
     ListUpdate,
 )
-from app.schemas.user import User
 from app.services.auth import get_current_user
-from app.services.list_service import (
-    build_list_simple_response,
-    get_items_best_first,
-)
+from app.services.list_service import get_items_best_first
 from app.services.ranking import set_item_ranking
 
 MAX_LIST_WRITE_BYTES = 1024 * 1024 + 64 * 1024
@@ -76,32 +72,31 @@ async def read_metadata_form(request: Request) -> str:
 
 @router.get("/", response_model=list[ListSimple])
 async def read_lists(
-    skip: int = 0,
-    limit: int = 100,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: UserModel = Depends(get_current_user),
 ) -> Any:
     """
     Retrieve lists created by the current user.
     """
-    lists_with_counts = await list_crud.get_by_user_with_stats(
-        db, current_user.user_id, skip, limit
-    )
-    return [build_list_simple_response(row) for row in lists_with_counts]
+    rows = await list_crud.get_by_user_with_stats(db, current_user.user_id)
+    return [
+        ListSimple.model_validate(list_obj).model_copy(update={"item_count": count})
+        for list_obj, count in rows
+    ]
 
 
 @router.put("/order", status_code=status.HTTP_204_NO_CONTENT)
 async def set_list_order(
     payload: ListOrderUpdate,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: UserModel = Depends(get_current_user),
 ) -> None:
     await list_crud.set_order(db, current_user.user_id, payload.list_ids)
 
 
 @router.post("/", response_model=List)
 async def create_list(
-    current_user: User = Depends(get_current_user),
+    current_user: UserModel = Depends(get_current_user),
     metadata: str = Depends(read_metadata_form),
     db: AsyncSession = Depends(get_db),
 ) -> Any:
@@ -135,16 +130,14 @@ async def create_list(
         created_at=datetime.now(UTC),
         updated_at=datetime.now(UTC),
     )
-    list_obj = await list_crud.create(db, list_obj)
-
-    return list_obj
+    return await list_crud.create(db, list_obj)
 
 
 @router.get("/{list_id}", response_model=List)
 async def read_list(
     list_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: UserModel = Depends(get_current_user),
 ) -> Any:
     """
     Get a specific list by ID with all its items.
@@ -162,7 +155,7 @@ async def read_list(
 async def read_list_items(
     list_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: UserModel = Depends(get_current_user),
 ) -> Any:
     """
     Get all items for a list, best first.
@@ -185,7 +178,7 @@ async def set_list_ranking(
     list_id: uuid.UUID,
     request: RankingSetRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: UserModel = Depends(get_current_user),
 ) -> Any:
     """
     Place an item at the requested gap (0 = worst, ranked count = best).
@@ -213,7 +206,7 @@ async def set_list_ranking(
 @router.put("/{list_id}", response_model=List)
 async def update_list(
     list_id: uuid.UUID,
-    current_user: User = Depends(get_current_user),
+    current_user: UserModel = Depends(get_current_user),
     metadata: str = Depends(read_metadata_form),
     db: AsyncSession = Depends(get_db),
 ) -> Any:
@@ -247,16 +240,14 @@ async def update_list(
                 status_code=status.HTTP_409_CONFLICT,
                 detail=LIST_ALREADY_EXISTS_ERROR,
             )
-    list_obj = await list_crud.update(db, list_obj, update_data)
-
-    return list_obj
+    return await list_crud.update(db, list_obj, update_data)
 
 
 @router.delete("/{list_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_list(
     list_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: UserModel = Depends(get_current_user),
 ) -> None:
     """
     Delete a list.

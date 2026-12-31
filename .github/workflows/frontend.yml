@@ -6,7 +6,6 @@ on:
     paths: ['frontend/**', '.github/workflows/frontend.yml']
   pull_request:
     branches: [main]
-    paths: ['frontend/**', '.github/workflows/frontend.yml']
 
 permissions:
   contents: read
@@ -17,7 +16,7 @@ concurrency:
 
 jobs:
   typecheck:
-    name: Type Check
+    name: Frontend Type Check
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -33,7 +32,7 @@ jobs:
       - run: npx tsc --noEmit
 
   lint:
-    name: Lint
+    name: Frontend Lint
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -50,7 +49,7 @@ jobs:
       - run: npm run format:check
 
   unit:
-    name: Unit Tests
+    name: Frontend Unit Tests
     runs-on: ubuntu-latest
     defaults:
       run:

@@ -20,7 +20,7 @@ import type {
 } from '../services/listsService';
 import { EmojiPickerField, EmojiPickerModal } from './EmojiPicker';
 
-const choices: {
+export const RANKING_MODE_CHOICES: {
   value: ListRankingMode;
   title: string;
   description: string;
@@ -52,7 +52,7 @@ export function RankingModeSelector({
   return (
     <ChoiceSelector
       label="Ranking mode"
-      choices={choices}
+      choices={RANKING_MODE_CHOICES}
       value={value}
       onChange={onChange}
       disabled={disabled}

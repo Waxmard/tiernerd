@@ -40,7 +40,6 @@ class User(Base):
         String(50), unique=True, index=True, nullable=True
     )
     photo_url: Mapped[str | None] = mapped_column(Text, nullable=True)
-    background_photo_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
     list_sort: Mapped[str] = mapped_column(
         String(8), nullable=False, default="modified", server_default="modified"
     )

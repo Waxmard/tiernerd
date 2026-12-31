@@ -10,27 +10,16 @@ from app.core.constants import INVALID_CREDENTIALS_ERROR
 from app.crud.crud_user import get_user_by_id
 from app.db.database import get_db
 from app.db.models import User as UserModel
-from app.schemas.user import TokenPayload
 from app.settings import get_settings
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
-def create_access_token(
-    subject: UUID | str, expires_delta: timedelta | None = None
-) -> str:
+def create_access_token(subject: UUID | str) -> str:
     settings = get_settings()
-    if expires_delta:
-        expire = datetime.now(UTC) + expires_delta
-    else:
-        expire = datetime.now(UTC) + timedelta(
-            minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES
-        )
+    expire = datetime.now(UTC) + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     to_encode = {"exp": expire, "sub": str(subject)}
-    encoded_jwt = jwt.encode(
-        to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM
-    )
-    return encoded_jwt
+    return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
 
 async def get_current_user(
@@ -51,10 +40,10 @@ async def get_current_user(
             settings.SECRET_KEY,
             algorithms=[settings.ALGORITHM],
         )
-        token_data = TokenPayload(sub=payload.get("sub"))
-        if token_data.sub is None:
+        subject = payload.get("sub")
+        if subject is None:
             raise credentials_exception
-        user_id = UUID(token_data.sub)
+        user_id = UUID(subject)
     except JWTError, ValueError:
         raise credentials_exception from None
 

@@ -7,18 +7,17 @@ export interface User {
   email: string;
   username?: string;
   photo_url?: string | null;
-  background_photo_id?: string | null;
   list_sort?: string;
   created_at: string;
   updated_at: string;
 }
 
-export interface TokenResponse {
+interface TokenResponse {
   access_token: string;
   token_type: string;
 }
 
-export interface AuthResult {
+interface AuthResult {
   success: boolean;
   user?: User;
   token?: string;
@@ -75,16 +74,6 @@ export const authService = {
       const detail = error instanceof ApiError ? ` (HTTP ${error.status})` : '';
       return { success: false, error: `Could not reach the server${detail}` };
     }
-  },
-
-  setBackgroundPhoto(blob: Blob, token: string): Promise<User> {
-    const form = new FormData();
-    form.append('file', blob, 'background.jpg');
-    return api.put<User>('/api/users/me/background', form, token);
-  },
-
-  clearBackgroundPhoto(token: string): Promise<User> {
-    return api.delete<User>('/api/users/me/background', token);
   },
 
   setListSort(listSort: ListSort, token: string): Promise<User> {

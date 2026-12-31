@@ -33,7 +33,7 @@ import { ItemRankBadge, TABULAR_NUMS } from './ListDetailItemRow';
 
 const RESULT_HOLD_MS = 1500;
 
-export interface RankingContentProps {
+interface RankingContentProps {
   listTitle: string;
   item: RankingSubject;
   view: RankingView;

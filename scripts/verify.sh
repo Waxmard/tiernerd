@@ -124,7 +124,6 @@ user = {
     "id": str(user_id),
     "email": row[1],
     "displayName": row[2] or row[1].split("@")[0],
-    "backgroundPhotoId": None,
 }
 print(json.dumps({"authToken": create_access_token(user_id), "userData": json.dumps(user)}))
 PY
