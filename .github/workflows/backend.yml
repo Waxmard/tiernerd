@@ -6,7 +6,6 @@ on:
     paths: ["fastapi/**", ".github/workflows/backend.yml"]
   pull_request:
     branches: [main]
-    paths: ["fastapi/**", ".github/workflows/backend.yml"]
 
 permissions:
   contents: read
@@ -20,7 +19,7 @@ concurrency:
 
 jobs:
   test:
-    name: Tests
+    name: Backend Tests
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -35,7 +34,7 @@ jobs:
       - run: uv run pytest
 
   lint:
-    name: Lint
+    name: Backend Lint
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -51,7 +50,7 @@ jobs:
       - run: uv run ruff format --check app/
 
   typecheck:
-    name: Type Check
+    name: Backend Type Check
     runs-on: ubuntu-latest
     defaults:
       run:
