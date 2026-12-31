@@ -126,7 +126,7 @@ test('deleting a list removes its summary, items, and wishes', async () => {
   const storage = memoryStorage();
   const library = createLocalLibrary(storage);
   await seed(storage, [item('a', 'a0', 10)]);
-  await library.applyLocalWishCreate(USER, wish('w', 'Dune'));
+  await library.writeWishes(USER, LIST, [wish('w', 'Dune')]);
 
   await library.applyLocalListDelete(USER, LIST);
 

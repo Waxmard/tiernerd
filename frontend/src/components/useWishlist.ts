@@ -12,9 +12,19 @@ import type { ItemFormDraft } from './itemWorkspaceTypes';
 const AUTH_ERROR = 'Authentication required';
 const DUPLICATE_WISH_ERROR = 'This is already on your wishlist.';
 
+type WishlistStatus = 'loading' | 'failed' | 'loaded';
+
+const readLocalWishes = async (userId: string, listId: string) => {
+  const cached = await localLibrary.readWishes(userId, listId);
+  return {
+    cached: cached !== null,
+    wishes: cached ?? reconcileWishes(listId, [], await pendingOps(userId)),
+  };
+};
+
 export interface Wishlist {
   wishes: Wish[];
-  loadFailed: boolean;
+  status: WishlistStatus;
   view: ListView;
   setView: (view: ListView) => void;
   selected: Wish | null;
@@ -46,7 +56,10 @@ export function useWishlist({
   const [stored, setStored] = useState<Wish[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const scope = `${userId}:${listId}`;
-  const [failedScope, setFailedScope] = useState<string | null>(null);
+  const [loadState, setLoadState] = useState<{
+    scope: string;
+    status: WishlistStatus;
+  }>({ scope: '', status: 'loading' });
   const [viewState, setViewState] = useState<{
     scope: string;
     view: ListView;
@@ -56,32 +69,34 @@ export function useWishlist({
   live.current = { userId, listId };
 
   const syncStored = useCallback(async (owner: string, forList: string) => {
-    const next = await localLibrary.readWishes(owner, forList);
+    const { wishes } = await readLocalWishes(owner, forList);
     if (live.current.userId === owner && live.current.listId === forList)
-      setStored(next ?? []);
+      setStored(wishes);
   }, []);
 
   const load = useCallback(
     async (isActive: () => boolean) => {
       if (!userId) return;
-      const cached = await localLibrary.readWishes(userId, listId);
+      const local = await readLocalWishes(userId, listId);
       if (!isActive()) return;
-      setStored(cached ?? []);
-      if (!token) return;
-      const server = isOffline
-        ? null
-        : await itemsService.getWishes(listId, token).catch(() => null);
+      setStored(local.wishes);
+      if (local.cached) setLoadState({ scope, status: 'loaded' });
+      const server =
+        !token || isOffline
+          ? null
+          : await itemsService.getWishes(listId, token).catch(() => null);
       if (!isActive()) return;
       if (!server) {
-        if (!cached) setFailedScope(scope);
+        if (!local.cached) setLoadState({ scope, status: 'failed' });
         notifyWhenOnline("Couldn't load your wishlist.");
         return;
       }
       const merged = reconcileWishes(listId, server, await pendingOps(userId));
+      if (isActive()) {
+        setStored(merged);
+        setLoadState({ scope, status: 'loaded' });
+      }
       await localLibrary.writeWishes(userId, listId, merged);
-      if (!isActive()) return;
-      setStored(merged);
-      setFailedScope(null);
     },
     [userId, token, listId, scope, isOffline, notifyWhenOnline]
   );
@@ -197,8 +212,8 @@ export function useWishlist({
         void suggestIcon(wish)
           .then(async (icon) => {
             if (!icon) return;
-            const saved = await localLibrary.readWishes(userId, listId);
-            const entry = saved?.find(
+            const saved = await readLocalWishes(userId, listId);
+            const entry = saved.wishes.find(
               (candidate) => candidate.wish_id === wish.wish_id
             );
             if (entry && !entry.icon) await setWishIcon(entry, icon);
@@ -243,7 +258,7 @@ export function useWishlist({
 
   return {
     wishes,
-    loadFailed: failedScope === scope,
+    status: loadState.scope === scope ? loadState.status : 'loading',
     view,
     setView,
     selected,

@@ -493,10 +493,12 @@ export function createLocalLibrary(storage: LocalCacheStorage) {
     writeWishes,
 
     applyLocalWishCreate: async (userId: string, wish: Wish): Promise<void> => {
-      const others = ((await readWishes(userId, wish.list_id)) ?? []).filter(
-        (entry) => entry.wish_id !== wish.wish_id
-      );
-      await writeWishes(userId, wish.list_id, [wish, ...others]);
+      const wishes = await readWishes(userId, wish.list_id);
+      if (!wishes) return;
+      await writeWishes(userId, wish.list_id, [
+        wish,
+        ...wishes.filter((entry) => entry.wish_id !== wish.wish_id),
+      ]);
     },
 
     applyLocalWishDelete: async (

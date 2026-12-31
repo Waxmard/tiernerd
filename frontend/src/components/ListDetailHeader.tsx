@@ -30,7 +30,7 @@ interface ListNavBarProps {
   rankingMode: ListRankingMode;
   optionsDisabled: boolean;
   items: Item[];
-  wishlist: Pick<Wishlist, 'wishes' | 'loadFailed'>;
+  wishlist: Pick<Wishlist, 'wishes' | 'status'>;
   optionsRef: Ref<ListOptionsHandle>;
   onSaveOptions: (options: ListOptionsInput) => Promise<void>;
   onOptionsVisibilityChange: (open: boolean) => void;
@@ -75,7 +75,7 @@ export function ListNavBar({
         rankingMode={rankingMode}
         items={items}
         wishes={wishlist.wishes}
-        disabled={optionsDisabled || wishlist.loadFailed}
+        disabled={optionsDisabled || wishlist.status !== 'loaded'}
       />
       <ListRankingOptions
         ref={optionsRef}

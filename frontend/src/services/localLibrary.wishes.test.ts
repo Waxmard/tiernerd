@@ -43,6 +43,7 @@ const wishCreateOp = (opId: string, entry: Wish, listId = LIST): SyncOp => ({
 
 test('a wishlist never saved on the device is told apart from an empty one', async () => {
   const library = createLocalLibrary(memoryStorage());
+  await library.applyLocalWishCreate(USER, wish('a', 'Dune'));
   assert.equal(await library.readWishes(USER, LIST), null);
 
   await library.applyLocalListCreate(USER, {
@@ -62,6 +63,7 @@ test('a wishlist never saved on the device is told apart from an empty one', asy
 test('wish creates are newest first, replace the same id, and deletes remove them', async () => {
   const library = createLocalLibrary(memoryStorage());
 
+  await library.writeWishes(USER, LIST, []);
   await library.applyLocalWishCreate(USER, wish('a', 'Dune'));
   await library.applyLocalWishCreate(USER, wish('b', 'Tenet'));
   await library.applyLocalWishCreate(USER, wish('a', 'Dune'));
@@ -121,7 +123,7 @@ test('reconcileWishes applies a pending wish.update icon', () => {
 
 test('applyLocalWishIcon updates the cached entry and ignores unknown ids', async () => {
   const library = createLocalLibrary(memoryStorage());
-  await library.applyLocalWishCreate(USER, wish('a', 'Dune'));
+  await library.writeWishes(USER, LIST, [wish('a', 'Dune')]);
 
   await library.applyLocalWishIcon(USER, LIST, 'a', '📚');
   await library.applyLocalWishIcon(USER, LIST, 'missing', '🍕');
