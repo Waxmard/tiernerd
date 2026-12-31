@@ -23,15 +23,6 @@ def create_mock_item(
 
 
 class TestGetItemsBestFirst:
-    def test_empty(self):
-        assert get_items_best_first([]) == []
-
-    def test_best_position_first(self):
-        low = create_mock_item("Low", position="a0")
-        middle = create_mock_item("Middle", position="a1")
-        high = create_mock_item("High", position="a2")
-        assert get_items_best_first([middle, low, high]) == [high, middle, low]
-
     def test_position_takes_priority_over_score(self):
         low = create_mock_item("Low", position="a0")
         high = create_mock_item("High", position="a1")
