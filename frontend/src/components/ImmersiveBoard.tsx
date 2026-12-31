@@ -374,32 +374,10 @@ export function FloatingActions({
   );
 }
 
-export function ListIdentityBadge({
-  icon,
-  size = 'md',
-}: {
-  icon?: ListIcon | null;
-  size?: 'sm' | 'md' | 'lg';
-}) {
-  const boxClass =
-    size === 'sm'
-      ? 'w-7 h-7 rounded-lg'
-      : size === 'lg'
-        ? 'w-12 h-12 rounded-2xl'
-        : 'w-9 h-9 rounded-xl';
-  const iconSize = size === 'sm' ? 16 : size === 'lg' ? 28 : 20;
-  const emoji = icon || null;
-  if (!emoji) return null;
-
+export function ListIdentityBadge({ icon }: { icon: ListIcon }) {
   return (
-    <View
-      className={[
-        boxClass,
-        'shrink-0 items-center justify-center overflow-hidden border border-card-line dark:border-card-line-dark',
-        'bg-card-tint dark:bg-card-tint-dark',
-      ].join(' ')}
-    >
-      <Emoji symbol={emoji} size={iconSize} />
+    <View className="w-12 h-12 rounded-2xl shrink-0 items-center justify-center overflow-hidden border border-card-line dark:border-card-line-dark bg-card-tint dark:bg-card-tint-dark">
+      <Emoji symbol={icon} size={28} />
     </View>
   );
 }

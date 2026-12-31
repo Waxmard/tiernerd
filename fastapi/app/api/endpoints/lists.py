@@ -30,10 +30,7 @@ from app.schemas.list import (
     ListUpdate,
 )
 from app.services.auth import get_current_user
-from app.services.list_service import (
-    build_list_simple_response,
-    get_items_best_first,
-)
+from app.services.list_service import get_items_best_first
 from app.services.ranking import set_item_ranking
 
 MAX_LIST_WRITE_BYTES = 1024 * 1024 + 64 * 1024
@@ -81,8 +78,11 @@ async def read_lists(
     """
     Retrieve lists created by the current user.
     """
-    lists_with_counts = await list_crud.get_by_user_with_stats(db, current_user.user_id)
-    return [build_list_simple_response(row) for row in lists_with_counts]
+    rows = await list_crud.get_by_user_with_stats(db, current_user.user_id)
+    return [
+        ListSimple.model_validate(list_obj).model_copy(update={"item_count": count})
+        for list_obj, count in rows
+    ]
 
 
 @router.put("/order", status_code=status.HTTP_204_NO_CONTENT)

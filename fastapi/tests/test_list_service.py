@@ -2,10 +2,7 @@ import uuid
 from datetime import datetime
 
 from app.db.models import Item as ItemModel
-from app.services.list_service import (
-    build_list_simple_response,
-    get_items_best_first,
-)
+from app.services.list_service import get_items_best_first
 from app.services.ranking import assign_scores
 
 
@@ -50,23 +47,3 @@ class TestGetItemsBestFirst:
         low, high = items[50:52]
         assert low.rating == high.rating == 6.5
         assert get_items_best_first([low, high]) == [high, low]
-
-
-class TestBuildListSimpleResponse:
-    def test_build_simple_response_with_none_values(self):
-
-        class MockList:
-            list_id = uuid.uuid4()
-            user_id = uuid.uuid4()
-            title = "Test List"
-            description = "Test description"
-            icon = None
-            ranking_mode = "score"
-            position = 2
-            created_at = datetime.now()
-            updated_at = datetime.now()
-
-        row = (MockList(), None)
-        result = build_list_simple_response(row)
-
-        assert result["item_count"] == 0

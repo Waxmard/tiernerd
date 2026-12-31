@@ -382,18 +382,12 @@ export function useListDetailData({
           () => isLifecycleReadable(lifecycle, lifecycleRef.current),
           (previous) => ({
             ...previous,
-            metadataError: true,
             metadataLoaded: false,
           })
         );
         return null;
       }
       const requestId = ++lifecycle.metadataRequest;
-      updateState(
-        lifecycle,
-        () => lifecycle.metadataRequest === requestId,
-        (previous) => ({ ...previous, metadataError: false })
-      );
       try {
         const serverList = await listsService.getList(
           lifecycle.listId,
@@ -420,7 +414,6 @@ export function useListDetailData({
             listDescription: list.description,
             listIcon: list.icon ?? null,
             rankingMode: list.ranking_mode,
-            metadataError: false,
             metadataLoaded: true,
             hasMetadataSnapshot: true,
           })
@@ -440,7 +433,6 @@ export function useListDetailData({
               () => lifecycle.metadataRequest === requestId,
               (previous) => ({
                 ...previous,
-                metadataError: true,
                 metadataLoaded: false,
               })
             );
@@ -610,7 +602,6 @@ export function useListDetailData({
             listDescription: saved?.description ?? options.description,
             listIcon: saved?.icon ?? options.icon,
             rankingMode: saved?.ranking_mode ?? options.ranking_mode,
-            metadataError: false,
             metadataLoaded: true,
             hasMetadataSnapshot: true,
           })
@@ -713,7 +704,6 @@ export function useListDetailData({
       : createListDetailState(identity, routeTitle);
   return {
     items: visibleState.items,
-    itemsRef,
     isLoadingItems: visibleState.isLoadingItems,
     itemsLoaded: visibleState.itemsLoaded,
     hasItemsSnapshot: visibleState.hasItemsSnapshot,

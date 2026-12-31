@@ -200,37 +200,20 @@ export function manualRatingBounds(
   if (targetIndex === -1) {
     return { upper: null, lower: null };
   }
-  let upper: PinnedNeighbor | null = null;
-  for (let index = targetIndex - 1; index >= 0; index -= 1) {
-    const candidate = bestFirstItems[index];
-    if (
-      candidate &&
-      candidate.manual_rating !== null &&
-      candidate.manual_rating !== undefined
-    ) {
-      upper = {
-        name: candidate.name,
-        rating: halfEven1(candidate.manual_rating),
-      };
-      break;
+  const pinned = (
+    items: readonly { name: string; manual_rating: number | null }[]
+  ): PinnedNeighbor | null => {
+    for (const { name, manual_rating } of items) {
+      if (manual_rating != null) {
+        return { name, rating: halfEven1(manual_rating) };
+      }
     }
-  }
-  let lower: PinnedNeighbor | null = null;
-  for (let index = targetIndex + 1; index < bestFirstItems.length; index += 1) {
-    const candidate = bestFirstItems[index];
-    if (
-      candidate &&
-      candidate.manual_rating !== null &&
-      candidate.manual_rating !== undefined
-    ) {
-      lower = {
-        name: candidate.name,
-        rating: halfEven1(candidate.manual_rating),
-      };
-      break;
-    }
-  }
-  return { upper, lower };
+    return null;
+  };
+  return {
+    upper: pinned(bestFirstItems.slice(0, targetIndex).reverse()),
+    lower: pinned(bestFirstItems.slice(targetIndex + 1)),
+  };
 }
 
 export function manualRatingBoundsError(

@@ -308,28 +308,32 @@ export function createLocalLibrary(storage: LocalCacheStorage) {
     );
   };
 
-  const patchSummary = async (
+  const updateCachedLists = async (
     userId: string,
-    listId: string,
-    patch: SummaryPatch
+    change: (lists: ListSimple[]) => ListSimple[] | null
   ): Promise<void> => {
     const key = listsCacheKey(userId);
     await enqueueListCacheWrite(key, async () => {
-      const lists =
-        parseCachedLists(await storage.getItem(key).catch(() => null)) ?? [];
-      const target = lists.find((list) => list.list_id === listId);
-      if (!target) return;
-      await storage.setItem(
-        key,
-        JSON.stringify(
-          sortListsByRecency([
-            ...lists.filter((list) => list.list_id !== listId),
-            { ...target, ...patch },
-          ])
-        )
+      const next = change(
+        parseCachedLists(await storage.getItem(key).catch(() => null)) ?? []
       );
+      if (next) await storage.setItem(key, JSON.stringify(next));
     });
   };
+
+  const patchSummary = (
+    userId: string,
+    listId: string,
+    patch: SummaryPatch
+  ): Promise<void> =>
+    updateCachedLists(userId, (lists) => {
+      const target = lists.find((list) => list.list_id === listId);
+      if (!target) return null;
+      return sortListsByRecency([
+        ...lists.filter((list) => list.list_id !== listId),
+        { ...target, ...patch },
+      ]);
+    });
 
   return {
     applyLocalListCreate: async (
@@ -341,20 +345,12 @@ export function createLocalLibrary(storage: LocalCacheStorage) {
         const existing = await storage.getItem(itemsKey).catch(() => null);
         if (existing === null) await storage.setItem(itemsKey, '[]');
       });
-      const key = listsCacheKey(userId);
-      await enqueueListCacheWrite(key, async () => {
-        const lists =
-          parseCachedLists(await storage.getItem(key).catch(() => null)) ?? [];
-        await storage.setItem(
-          key,
-          JSON.stringify(
-            sortListsByRecency([
-              ...lists.filter((entry) => entry.list_id !== list.list_id),
-              list,
-            ])
-          )
-        );
-      });
+      await updateCachedLists(userId, (lists) =>
+        sortListsByRecency([
+          ...lists.filter((entry) => entry.list_id !== list.list_id),
+          list,
+        ])
+      );
     },
 
     applyLocalListUpdate: async (
@@ -375,37 +371,19 @@ export function createLocalLibrary(storage: LocalCacheStorage) {
     ): Promise<void> => {
       const itemsKey = listItemsCacheKey(userId, listId);
       const wishesKey = listWishesCacheKey(userId, listId);
-      const key = listsCacheKey(userId);
       await enqueueListCacheWrite(itemsKey, () => storage.removeItem(itemsKey));
       await enqueueListCacheWrite(wishesKey, () =>
         storage.removeItem(wishesKey)
       );
       const viewKey = listViewKey(userId, listId);
       await enqueueListCacheWrite(viewKey, () => storage.removeItem(viewKey));
-      await enqueueListCacheWrite(key, async () => {
-        const lists =
-          parseCachedLists(await storage.getItem(key).catch(() => null)) ?? [];
-        await storage.setItem(
-          key,
-          JSON.stringify(lists.filter((list) => list.list_id !== listId))
-        );
-      });
+      await updateCachedLists(userId, (lists) =>
+        lists.filter((list) => list.list_id !== listId)
+      );
     },
 
-    applyLocalListOrder: async (
-      userId: string,
-      listIds: string[]
-    ): Promise<void> => {
-      const key = listsCacheKey(userId);
-      await enqueueListCacheWrite(key, async () => {
-        const lists =
-          parseCachedLists(await storage.getItem(key).catch(() => null)) ?? [];
-        await storage.setItem(
-          key,
-          JSON.stringify(applyListOrder(lists, listIds))
-        );
-      });
-    },
+    applyLocalListOrder: (userId: string, listIds: string[]): Promise<void> =>
+      updateCachedLists(userId, (lists) => applyListOrder(lists, listIds)),
 
     applyLocalItemCreate: async (
       userId: string,

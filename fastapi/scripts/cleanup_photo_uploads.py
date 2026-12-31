@@ -1,6 +1,5 @@
 import argparse
 import asyncio
-import importlib
 import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -12,9 +11,9 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-get_settings = importlib.import_module("app.settings").get_settings
-User = importlib.import_module("app.db.models").User
-object_key = importlib.import_module("app.services.photo_upload_service").object_key
+from app.db.models import User
+from app.services.photo_upload_service import object_key
+from app.settings import get_settings
 
 REQUEST_TIMEOUT = 30
 

@@ -22,7 +22,10 @@ import type {
 } from '../services/listsService';
 import { localLibrary } from '../services/localLibrary';
 import { newId } from '../utils/id';
-import { RankingModeSelector } from './ListRankingOptions';
+import {
+  RANKING_MODE_CHOICES,
+  RankingModeSelector,
+} from './ListRankingOptions';
 
 export interface CreatedList {
   listId: string;
@@ -64,6 +67,9 @@ export const CreateListContent = forwardRef<
   const titleRef = useRef<TextInputInstance>(null);
   const hasVisitedOptionalFieldRef = useRef(false);
   const loadingRef = useRef(false);
+  const rankingChoice = RANKING_MODE_CHOICES.find(
+    (choice) => choice.value === rankingMode
+  );
 
   useEffect(() => {
     if (fieldError) titleRef.current?.focus();
@@ -240,7 +246,7 @@ export const CreateListContent = forwardRef<
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Ranking mode: ${rankingMode === 'rank' ? 'Ranked positions' : 'Scores out of 10'}`}
+            accessibilityLabel={`Ranking mode: ${rankingChoice?.title}`}
             accessibilityHint="Choose ranking mode"
             accessibilityState={{ disabled: isLoading }}
             disabled={isLoading}
@@ -250,15 +256,13 @@ export const CreateListContent = forwardRef<
             }}
             className="flex-row min-h-11 items-center gap-3 border border-control dark:border-control-dark rounded-[10px] px-3 py-2 mb-4"
           >
-            <Emoji symbol={rankingMode === 'rank' ? '🏆' : '🎯'} size={20} />
+            <Emoji symbol={rankingChoice?.emoji ?? ''} size={20} />
             <View className="flex-1 min-w-0">
               <Text className="text-body-medium font-semibold text-ink dark:text-ink-dark">
                 Ranking mode
               </Text>
               <Text className="text-body-small text-ink-muted dark:text-ink-muted-dark">
-                {rankingMode === 'rank'
-                  ? 'Ranked positions'
-                  : 'Scores out of 10'}
+                {rankingChoice?.title}
               </Text>
             </View>
             <Ionicons

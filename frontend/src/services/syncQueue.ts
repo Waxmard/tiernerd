@@ -135,7 +135,7 @@ function compactStored(ops: StoredOp[]): StoredOp[] {
 }
 
 function compact(ops: SyncOp[]): SyncOp[] {
-  const result: SyncOp[] = [];
+  let result: SyncOp[] = [];
   for (const op of ops) {
     if (op.kind === 'item.update') {
       let currentOp: Extract<SyncOp, { kind: 'item.update' }> = op;
@@ -261,7 +261,7 @@ function compact(ops: SyncOp[]): SyncOp[] {
       const pendingCreate = result.some(
         (entry) => entry.kind === 'item.create' && entry.itemId === op.itemId
       );
-      const kept = result.filter(
+      result = result.filter(
         (entry) =>
           !(
             (entry.kind === 'item.update' ||
@@ -271,8 +271,6 @@ function compact(ops: SyncOp[]): SyncOp[] {
             entry.itemId === op.itemId
           )
       );
-      result.length = 0;
-      result.push(...kept);
       if (!pendingCreate) result.push(op);
       continue;
     }
@@ -281,19 +279,15 @@ function compact(ops: SyncOp[]): SyncOp[] {
       const pendingCreate = result.some(
         (entry) => entry.kind === 'list.create' && entry.listId === op.listId
       );
-      const kept = result.filter(
+      result = result.filter(
         (entry) => !('listId' in entry) || entry.listId !== op.listId
       );
-      result.length = 0;
-      result.push(...kept);
       if (!pendingCreate) result.push(op);
       continue;
     }
 
     if (op.kind === 'lists.reorder' || op.kind === 'user.listSort') {
-      const kept = result.filter((entry) => entry.kind !== op.kind);
-      result.length = 0;
-      result.push(...kept, op);
+      result = [...result.filter((entry) => entry.kind !== op.kind), op];
       continue;
     }
 
@@ -325,15 +319,13 @@ function compact(ops: SyncOp[]): SyncOp[] {
         (entry) =>
           entry.kind === 'wish.create' && entry.wish.wish_id === op.wishId
       );
-      const kept = result.filter(
+      result = result.filter(
         (entry) =>
           !(
             (entry.kind === 'wish.update' && entry.wishId === op.wishId) ||
             (entry.kind === 'wish.create' && entry.wish.wish_id === op.wishId)
           )
       );
-      result.length = 0;
-      result.push(...kept);
       if (!pendingCreate) result.push(op);
       continue;
     }
@@ -351,29 +343,6 @@ function notFoundMessage(op: SyncOp): string | null {
   return null;
 }
 
-function withoutCoverKeys<T>(value: T): T {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    return value;
-  }
-  const {
-    cover: _cover,
-    cover_photo: _photo,
-    ...rest
-  } = value as Record<string, unknown>;
-  return rest as T;
-}
-
-function stripCovers(op: SyncOp): SyncOp {
-  if (!op || typeof op !== 'object') return op;
-  if (op.kind === 'list.create') {
-    return { ...op, list: withoutCoverKeys(op.list) };
-  }
-  if (op.kind === 'list.update') {
-    return { ...op, metadata: withoutCoverKeys(op.metadata) };
-  }
-  return op;
-}
-
 function withGap(op: SyncOp): SyncOp {
   return op?.kind === 'item.create' && typeof op.gap !== 'number'
     ? { ...op, gap: 0 }
@@ -385,7 +354,7 @@ function parseOps(raw: string | null): StoredOp[] | null {
   try {
     const parsed: unknown = JSON.parse(raw);
     return Array.isArray(parsed)
-      ? (parsed as StoredOp[]).filter(Boolean).map(stripCovers).map(withGap)
+      ? (parsed as StoredOp[]).filter(Boolean).map(withGap)
       : null;
   } catch {
     return null;

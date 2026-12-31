@@ -72,7 +72,7 @@ export function HomeListCard({
           onPress={onChangeIcon}
           style={({ pressed }) => (pressed ? { opacity: 0.7 } : undefined)}
         >
-          <ListIdentityBadge size="lg" icon={list.icon} />
+          <ListIdentityBadge icon={list.icon} />
         </Pressable>
       ) : null}
       <View className="flex-1 min-w-0 gap-1">

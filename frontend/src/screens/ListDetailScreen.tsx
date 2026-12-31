@@ -129,7 +129,6 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
     identityRef.current = screenIdentity;
     setSelectedItemId(null);
     setDismissedDetailsItemId(null);
-    isListOptionsOpenRef.current = false;
   }, [screenIdentity]);
   const setOptionsOpen = (open: boolean) => {
     if (identityRef.current !== screenIdentity) return;
