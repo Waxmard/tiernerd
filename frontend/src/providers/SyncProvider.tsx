@@ -22,12 +22,12 @@ import {
 import { useAuth } from './AuthContext';
 import { useNotify } from './NotificationProvider';
 
-export type MutationOutcome =
+type MutationOutcome =
   | { status: 'saved' }
   | { status: 'queued' }
   | { status: 'rejected'; message: string };
 
-export interface SyncContextValue {
+interface SyncContextValue {
   isOffline: boolean;
   lastSyncedAt: number;
   mutate(

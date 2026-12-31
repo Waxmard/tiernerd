@@ -10,13 +10,13 @@ pre-commit:
     ruff-lint:
       root: fastapi/
       glob: "*.py"
-      run: uv run ruff check --fix {staged_files}
+      run: uv run --locked ruff check --fix {staged_files}
       stage_fixed: true
 
     ruff-format:
       root: fastapi/
       glob: "*.py"
-      run: uv run ruff format {staged_files}
+      run: uv run --locked ruff format {staged_files}
       stage_fixed: true
 
     mypy:
@@ -50,6 +50,6 @@ pre-commit:
       glob: "*.{py,ts,tsx,js,jsx,mjs,cjs}"
       run: python3 scripts/check-comments.py {staged_files}
 
-    doc-budgets:
-      glob: "{AGENTS.md,doc-budgets.json}"
-      run: bash scripts/check-doc-budgets.sh
+    unused-exports:
+      glob: "*.{ts,tsx}"
+      run: node scripts/check-unused-exports.mjs

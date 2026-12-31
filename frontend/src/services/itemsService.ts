@@ -22,14 +22,14 @@ export interface Wish {
   created_at: string;
 }
 
-export interface CreateItemRequest {
+interface CreateItemRequest {
   name: string;
   description?: string;
   icon?: string;
   gap: number;
 }
 
-export interface UpdateItemRequest {
+interface UpdateItemRequest {
   name?: string;
   description?: string | null;
   manual_rating?: number | null;

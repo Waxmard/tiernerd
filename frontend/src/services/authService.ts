@@ -13,12 +13,12 @@ export interface User {
   updated_at: string;
 }
 
-export interface TokenResponse {
+interface TokenResponse {
   access_token: string;
   token_type: string;
 }
 
-export interface AuthResult {
+interface AuthResult {
   success: boolean;
   user?: User;
   token?: string;

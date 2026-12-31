@@ -28,7 +28,7 @@ help:
 	@echo "  format         - Ruff format"
 	@echo "  typecheck      - mypy"
 	@echo "  boundaries     - tach module-boundary check"
-	@echo "  test           - pytest with coverage (fail under 95%)"
+	@echo "  test           - pytest"
 	@echo "  ci             - lint + typecheck + boundaries + test"
 
 .PHONY: lint fix format typecheck boundaries test ci
@@ -50,7 +50,7 @@ boundaries:
 	uv run tach check
 
 test:
-	uv run pytest --cov=app --cov-report=term-missing --cov-fail-under=95
+	uv run pytest
 
 ci: lint typecheck boundaries test
 

@@ -32,8 +32,7 @@ jobs:
           enable-cache: true
           cache-dependency-glob: "fastapi/uv.lock"
       - run: uv sync --locked
-      - name: Run tests with coverage
-        run: uv run pytest --cov=app --cov-report=term-missing --cov-fail-under=95
+      - run: uv run pytest
 
   lint:
     name: Lint

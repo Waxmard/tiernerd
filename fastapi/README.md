@@ -43,7 +43,6 @@ Setup and quality targets: see [AGENTS.md](../AGENTS.md#backend-fastapi). Cloud 
 uv sync --locked                                    # Install deps incl. dev group
 uv run pytest tests/test_users.py -v                # Single file
 uv run pytest tests/test_users.py -k google           # Google sign-in tests
-uv run pytest --cov=app --cov-report=html           # Coverage report
 ```
 
 ## Ranking

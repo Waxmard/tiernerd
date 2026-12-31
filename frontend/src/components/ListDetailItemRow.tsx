@@ -18,7 +18,7 @@ import {
 
 export const TABULAR_NUMS = { fontVariant: ['tabular-nums' as const] };
 
-export interface ItemRankBadgeProps {
+interface ItemRankBadgeProps {
   rankingMode: ListRankingMode;
   rating: number;
   rank: number | null;

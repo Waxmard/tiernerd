@@ -83,7 +83,7 @@ const CURVE_BETA = 0.54;
 const AUTO_MIN_SCORE = 0.1;
 const AUTO_MAX_SCORE = 9.9;
 
-export interface PinnedNeighbor {
+interface PinnedNeighbor {
   name: string;
   rating: number;
 }

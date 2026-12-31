@@ -24,8 +24,8 @@ make help          # list all targets
 make lint          # backend + frontend lint
 make fix           # autofix both
 make typecheck     # mypy + tsc
-make test          # backend pytest w/ coverage + frontend unit + scripts tests
-make ci            # lint + typecheck + boundaries + test + line-limit + feature-map + no-comments + doc-budgets
+make test          # backend pytest + frontend unit + scripts tests
+make ci            # lint + typecheck + boundaries + test + line-limit + feature-map + no-comments + unused-exports
 make backend-<X>   # delegates to fastapi/Makefile target X (e.g. backend-logs, backend-health, backend-lint)
 ```
 
@@ -64,7 +64,6 @@ uv run tach check                 # Enforce module boundaries (see tach.toml)
 uv run pytest                                       # Run all tests
 uv run pytest tests/test_items.py                   # Run single test file
 uv run pytest -k "test_name"                        # Run specific test
-uv run pytest --cov=app --cov-report=term-missing   # Run with coverage
 ```
 
 ### Frontend (frontend/)

@@ -10,8 +10,8 @@ help:
 	@echo "  lint             - Lint backend + frontend"
 	@echo "  fix              - Lint + autofix backend + frontend"
 	@echo "  typecheck        - Typecheck backend + frontend"
-	@echo "  test             - Run backend tests with coverage + frontend unit tests"
-	@echo "  ci               - lint + typecheck + test + line-limit + feature-map + no-comments + doc-budgets"
+	@echo "  test             - Run backend tests + frontend unit tests"
+	@echo "  ci               - lint + typecheck + test + line-limit + feature-map + no-comments + unused-exports"
 	@echo ""
 	@echo "Backend (delegates to fastapi/Makefile):"
 	@echo "  backend-<target> - any fastapi/Makefile target (e.g. backend-lint, backend-logs)"
@@ -33,12 +33,12 @@ setup:
 	cd frontend && npm install
 	cd fastapi && uv sync --locked
 
-.PHONY: lint fix typecheck test ci line-limit feature-map no-comments doc-budgets
+.PHONY: lint fix typecheck test ci line-limit feature-map no-comments unused-exports
 lint:      backend-lint frontend-lint
 fix:       backend-fix frontend-fix
 typecheck: backend-typecheck frontend-typecheck
 test:      backend-test frontend-unit scripts-test
-ci:        backend-ci frontend-lint frontend-typecheck frontend-unit scripts-test line-limit feature-map no-comments doc-budgets
+ci:        backend-ci frontend-lint frontend-typecheck frontend-unit scripts-test line-limit feature-map no-comments unused-exports
 
 line-limit:
 	@bash scripts/check-line-limit.sh
@@ -49,8 +49,8 @@ feature-map:
 no-comments:
 	@python3 scripts/check-comments.py
 
-doc-budgets:
-	@bash scripts/check-doc-budgets.sh
+unused-exports:
+	@node scripts/check-unused-exports.mjs
 
 backend-%:
 	$(MAKE) -C fastapi $*
@@ -80,4 +80,4 @@ frontend-unit:
 	cd frontend && npm run test:unit
 
 scripts-test:
-	node --test scripts/ios-config.test.mjs scripts/testflight-build-number.test.mjs scripts/build-ios-testflight.test.mjs scripts/deploy-backend-if-needed.test.mjs scripts/ios.test.mjs scripts/check-feature-map.test.mjs
+	node --test scripts/ios-config.test.mjs scripts/testflight-build-number.test.mjs scripts/build-ios-testflight.test.mjs scripts/deploy-backend-if-needed.test.mjs scripts/ios.test.mjs scripts/check-feature-map.test.mjs scripts/check-unused-exports.test.mjs

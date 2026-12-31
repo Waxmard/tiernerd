@@ -81,6 +81,7 @@
       "suspicious": {
         "noExplicitAny": "error",
         "noImplicitAnyLet": "error",
+        "noTsIgnore": "error",
         "useIterableCallbackReturn": "error"
       },
       "style": {

@@ -16,12 +16,12 @@ import {
 import { EmojiPickerField } from './EmojiPicker';
 import type { ItemFormDraft, ItemFormField } from './itemWorkspaceTypes';
 
-export interface AddItemFieldErrors {
+interface AddItemFieldErrors {
   name?: string;
   manualRating?: string;
 }
 
-export interface AddItemContentProps {
+interface AddItemContentProps {
   mode: 'add' | 'edit';
   form: ItemFormDraft;
   onFormChange: (patch: Partial<ItemFormDraft>) => void;

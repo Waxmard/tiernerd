@@ -135,9 +135,7 @@ async def create_list(
         created_at=datetime.now(UTC),
         updated_at=datetime.now(UTC),
     )
-    list_obj = await list_crud.create(db, list_obj)
-
-    return list_obj
+    return await list_crud.create(db, list_obj)
 
 
 @router.get("/{list_id}", response_model=List)
@@ -247,9 +245,7 @@ async def update_list(
                 status_code=status.HTTP_409_CONFLICT,
                 detail=LIST_ALREADY_EXISTS_ERROR,
             )
-    list_obj = await list_crud.update(db, list_obj, update_data)
-
-    return list_obj
+    return await list_crud.update(db, list_obj, update_data)
 
 
 @router.delete("/{list_id}", status_code=status.HTTP_204_NO_CONTENT)
