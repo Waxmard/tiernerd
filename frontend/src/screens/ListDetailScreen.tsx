@@ -59,7 +59,7 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
     promptAddItem,
     completedItemId,
   } = route.params;
-  const screenIdentity = JSON.stringify([userId, token, listId]);
+  const screenIdentity = JSON.stringify([userId, listId]);
   const {
     items,
     isLoadingItems,
@@ -635,13 +635,16 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
           ListHeaderComponent={titleBlock}
           ListEmptyComponent={
             loadFailed ? (
-              <LoadErrorCard title="Couldn't load this list" onRetry={reload} />
+              <LoadErrorCard
+                title="Couldn't load this list"
+                onRetry={() => void Promise.all([reload(), wishlist.reload()])}
+              />
             ) : wishlist.view === 'ranked' ? (
               listEmpty
             ) : undefined
           }
           ListFooterComponent={
-            wishlist.view === 'wishlist' ? (
+            wishlist.view === 'wishlist' && !loadFailed ? (
               <WishlistSection
                 wishlist={wishlist}
                 listTitle={detailsTitle}
@@ -682,7 +685,7 @@ export const ListDetailScreen: React.FC<ListDetailScreenProps> = ({
         rankingMode={rankingMode}
         optionsDisabled={optionsDisabled}
         items={items}
-        wishes={wishlist.wishes}
+        wishlist={wishlist}
         optionsRef={optionsRef}
         onSaveOptions={updateListOptions}
         onOptionsVisibilityChange={setOptionsOpen}

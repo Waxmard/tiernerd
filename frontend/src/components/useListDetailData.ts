@@ -628,7 +628,7 @@ export function useListDetailData({
       lifecycle.deleted
     )
       return;
-    await mutate(
+    const outcome = await mutate(
       {
         id: newId(),
         createdAt: new Date().toISOString(),
@@ -643,6 +643,7 @@ export function useListDetailData({
           ),
       }
     );
+    if (outcome.status === 'rejected') throw new Error(outcome.message);
     const version = evictLifecycleList(lifecycle);
     itemsRef.current = [];
     updateState(

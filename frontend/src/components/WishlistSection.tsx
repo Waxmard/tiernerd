@@ -5,6 +5,7 @@ import Animated from 'react-native-reanimated';
 import { Button, EMOJI_SLIDE, Emoji } from '../design-system/components';
 import type { Wish } from '../services/itemsService';
 import { EmojiPickerModal } from './EmojiPicker';
+import { LoadErrorCard } from './ImmersiveBoard';
 import { ItemRowEmoji } from './ListDetailItemRow';
 import type { Wishlist } from './useWishlist';
 
@@ -19,6 +20,14 @@ export const WishlistSection: React.FC<{
     if (iconWish) void wishlist.setWishIcon(iconWish, icon);
     setIconWish(null);
   };
+
+  if (wishlist.loadFailed && wishlist.wishes.length === 0)
+    return (
+      <LoadErrorCard
+        title="Couldn't load your wishlist"
+        onRetry={() => void wishlist.reload()}
+      />
+    );
 
   if (wishlist.wishes.length === 0)
     return (

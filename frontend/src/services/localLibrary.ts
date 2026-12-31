@@ -289,13 +289,16 @@ export function createLocalLibrary(storage: LocalCacheStorage) {
     );
   };
 
-  const readWishes = async (userId: string, listId: string): Promise<Wish[]> =>
+  const readWishes = async (
+    userId: string,
+    listId: string
+  ): Promise<Wish[] | null> =>
     parseCachedWishes(
       await storage
         .getItem(listWishesCacheKey(userId, listId))
         .catch(() => null),
       listId
-    ) ?? [];
+    );
 
   const writeWishes = async (
     userId: string,
@@ -340,11 +343,14 @@ export function createLocalLibrary(storage: LocalCacheStorage) {
       userId: string,
       list: ListSimple
     ): Promise<void> => {
-      const itemsKey = listItemsCacheKey(userId, list.list_id);
-      await enqueueListCacheWrite(itemsKey, async () => {
-        const existing = await storage.getItem(itemsKey).catch(() => null);
-        if (existing === null) await storage.setItem(itemsKey, '[]');
-      });
+      for (const key of [
+        listItemsCacheKey(userId, list.list_id),
+        listWishesCacheKey(userId, list.list_id),
+      ])
+        await enqueueListCacheWrite(key, async () => {
+          const existing = await storage.getItem(key).catch(() => null);
+          if (existing === null) await storage.setItem(key, '[]');
+        });
       await updateCachedLists(userId, (lists) =>
         sortListsByRecency([
           ...lists.filter((entry) => entry.list_id !== list.list_id),
@@ -487,7 +493,7 @@ export function createLocalLibrary(storage: LocalCacheStorage) {
     writeWishes,
 
     applyLocalWishCreate: async (userId: string, wish: Wish): Promise<void> => {
-      const others = (await readWishes(userId, wish.list_id)).filter(
+      const others = ((await readWishes(userId, wish.list_id)) ?? []).filter(
         (entry) => entry.wish_id !== wish.wish_id
       );
       await writeWishes(userId, wish.list_id, [wish, ...others]);
@@ -499,6 +505,7 @@ export function createLocalLibrary(storage: LocalCacheStorage) {
       wishId: string
     ): Promise<void> => {
       const wishes = await readWishes(userId, listId);
+      if (!wishes) return;
       await writeWishes(
         userId,
         listId,
@@ -513,7 +520,7 @@ export function createLocalLibrary(storage: LocalCacheStorage) {
       icon: string | null
     ): Promise<void> => {
       const wishes = await readWishes(userId, listId);
-      if (!wishes.some((entry) => entry.wish_id === wishId)) return;
+      if (!wishes?.some((entry) => entry.wish_id === wishId)) return;
       await writeWishes(
         userId,
         listId,
